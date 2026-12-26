@@ -32,6 +32,46 @@ Win + G: Game Bar
 Alt + Tab: switch windows
 Win + Pause: about your PC
 Win + Ctrl + Shift + B: restart graphics
+Win + A: quick settings
+Win + S: search
+Win + R: run a command
+Win + M: minimise everything
+Win + T: step through the taskbar
+Win + B: jump to the tray icons
+Win + K: cast to another screen
+Win + U: accessibility settings
+Win + comma: peek at the desktop
+Win + Up: maximise the window
+Win + Right: snap window right
+Win + Esc: close the magnifier
+Win + Ctrl + Left: previous desktop
+Win + Ctrl + F4: close this desktop
+Win + Print Screen: save a screenshot
+Win + Alt + R: record your game
+Ctrl + T: new tab
+Ctrl + W: close this tab
+Ctrl + Tab: next tab
+Ctrl + F: find on the page
+Ctrl + Y: redo
+Ctrl + A: select everything
+Ctrl + P: print
+Ctrl + Backspace: delete a whole word
+Ctrl + Home: jump to the top
+Ctrl + End: jump to the bottom
+Ctrl + scroll on desktop: resize icons
+Alt + Enter: file properties
+Alt + Left: go back
+Alt + Up: go up one folder
+Shift + Delete: skip the Recycle Bin
+Shift + F10: right-click menu
+Shift + click a taskbar app: open another
+F5: refresh
+F11: full screen
+Middle-click a link: open in a new tab
+Middle-click a tab: close it
+Double-click a title bar: maximise
+Space: scroll down a web page
+Shift + Space: scroll back up
 
 # Facts
 Octopuses have three hearts
