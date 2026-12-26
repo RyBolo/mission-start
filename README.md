@@ -5,8 +5,7 @@ shuts itself away. It takes about three and a half seconds. Inspired by Armored 
 
 ![A dot shoots out into a line, the line splits into a see-through band, MISSION START locks in letter by letter, a scan line draws a mech part pulled into its pieces, and the tip fades away last](docs/preview.gif)
 
-> **Status:** tested on Linux with stand-ins for the Windows parts. It has not been run on a real
-> Windows PC yet.
+> **Status:** installed and working on a Windows 11 PC. It has not been tried on Windows 10 yet.
 
 **Guides:** [Change it](docs/CUSTOMIZE.md) · [Fix a problem](docs/TROUBLESHOOTING.md) ·
 [How it works](docs/HOW-IT-WORKS.md)

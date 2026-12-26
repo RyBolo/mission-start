@@ -113,5 +113,6 @@ On Linux, with Mono:
 - That it exits by itself, with and without sound, and with no speakers
 - That `install.ps1` has no syntax errors
 
-Not tested yet: anything on a real Windows PC. That includes the installer, the see-through windows,
-clicks passing through and how the sound plays.
+On a Windows 11 PC: the installer, the animation, clicks passing through and the sound.
+
+Not tested yet: Windows 10.
