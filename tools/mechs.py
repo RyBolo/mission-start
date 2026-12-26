@@ -372,6 +372,207 @@ class Model:
                 points = self.place(circle(end, bore))
                 self.lines += list(zip(points, np.roll(points, -1, 0)))
 
+
+# --- Parts of a mech, pulled apart as in a service manual. ---
+
+def thruster(m):
+    for x in (-10, 10):
+        for y in (-10, 10):
+            m.bolt((x, y, -20), axis=(0, 0, -1), r=1.7, long=8)
+            m.guide((x, y, -12), (x, y, 0))
+    m.box((0, 0, 1.5), (30, 30, 3), .3, .2)
+    m.lathe((3, 6), (7, 6), (7, 8), (3, 8))
+    for x in (-10, 10):
+        for y in (-10, 10):
+            m.washer(3, .8, 2.6, 1.3, n=14, at=(x, y, 0))
+    m.guide((0, 0, 7), (0, 0, 130))
+    # The turbine: a hub, its blades and the ring around them.
+    m.lathe((15, .01), (24, .01), (22, 3), (19, 4), (15, 4))
+    for i in range(12):
+        with m.push((0, 0, 17.5), (0, 0, i * 30)):
+            m.hull((3.4, -.4, 2), (3.4, .4, 2.2), (3.4, -.4, -1.6), (3.4, .4, -1.4), (11, 2.2, 2), (11, 2.6, 2), (11, -2.2, -1.6), (11, -1.8, -1.6), least=999)
+    m.washer(15, 5, 13, 11.2)
+    # The casing, with cooling ribs.
+    rib = []
+    for i in range(5):
+        rib += [(32 + i * 4, 15), (34 + i * 4, 15), (34 + i * 4, 13), (36 + i * 4, 13)]
+    m.lathe((32, 11), (52, 11), *reversed(rib))
+    # The burner, its seal and the collar.
+    m.lathe((60, 5), (76, 5), (76, 7), (72, 10), (66, 11), (62, 9), (60, 9))
+    for i in range(8):
+        a = i * math.pi / 4
+        m.tube((8.4 * math.cos(a), 8.4 * math.sin(a), 55.5), (8.4 * math.cos(a), 8.4 * math.sin(a), 60.5), .9, n=8)
+    m.washer(82, 1.2, 11, 8)
+    m.lathe((89, 8), (93, 8), (93, 13), (89, 13), teeth=20, bite=1.1)
+    # The nozzle.
+    m.lathe((102, 5), (106, 5), (106, 8), (111, 9), (111, 11), (118, 13.4), (118, 15.4), (126, 18.4), (126, 19.6), (120, 17.6), (119, 18.8), (117.6, 18.4), (117.6, 16.4), (111, 12), (110, 13), (108.6, 12.4), (106, 10), (102, 9.4))
+    m.lathe((106, .01), (120, .01), (112, 4), (106, 4))
+    m.tag((13, 13, 2), 20, -22)
+    m.tag((0, 13, 17), 8, -30)
+    m.tag((0, 15, 42), 6, -30)
+    m.tag((0, 10, 70), 2, -30)
+    m.tag((9, -9, 91), 24, 26)
+    m.tag((13, -13, 120), 26, 14)
+
+
+def joint(m):
+    """A knee motor."""
+    m.box((0, -13, 0), (15, 34, 11), .35, .1, (1.2, 1))['front'].rect(.15, .1, .85, .6).vents(5, .28, .18, .72, .5).bolts(.08, .6)
+    m.lathe((-6, 9), (6, 9), (6, 13), (-6, 13))
+    m.guide((0, 0, 6), (0, 0, 104))
+    m.lathe((14, .01), (40, .01), (40, 2.6), (34, 2.6), (34, 3.6), (20, 3.6), (20, 5.4), (17, 5.4), (17, 3.6), (14, 3.6))
+    # The bearing: two races with the balls between them.
+    m.washer(48, 4, 10.6, 9)
+    for i in range(11):
+        a = i * 2 * math.pi / 11
+        ball = [(-1.6 * math.cos(k * math.pi / 6), max(.01, 1.6 * math.sin(k * math.pi / 6))) for k in range(7)]
+        m.lathe(*ball, n=10, at=(7.2 * math.cos(a), 7.2 * math.sin(a), 50))
+    m.washer(48, 4, 5.4, 3.8)
+    # Gears.
+    m.lathe((61, 4), (66, 4), (66, 14), (61, 14), teeth=24, bite=1.8)
+    m.lathe((66, 4), (69, 4), (69, 6.4), (66, 6.4))
+    for i in range(5):
+        a = i * 2 * math.pi / 5 + .3
+        m.lathe((74, 1), (77, 1), (77, 3.6), (74, 3.6), teeth=9, bite=.9, at=(8 * math.cos(a), 8 * math.sin(a), 0))
+        m.guide((8 * math.cos(a), 8 * math.sin(a), 66), (8 * math.cos(a), 8 * math.sin(a), 74))
+    # The cover and its bolts.
+    m.lathe((86, .01), (91, .01), (91, 5), (89.4, 6), (89.4, 13), (86, 14))
+    for i in range(6):
+        a = i * math.pi / 3
+        at = (10.6 * math.cos(a), 10.6 * math.sin(a))
+        m.bolt((*at, 104), r=1.5, long=6)
+        m.guide((*at, 89.4), (*at, 98))
+    m.tag((6, -24, 5), 34, 10)
+    m.tag((0, 3.6, 28), 8, -34)
+    m.tag((0, 10.6, 50), 6, -32)
+    m.tag((0, 14, 63), 2, -34)
+    m.tag((8 * math.cos(5.33), 8 * math.sin(5.33), 77), 44, 26)
+    m.tag((9, -9, 88), 16, 34)
+
+
+def gun(m):
+    side = dict(both=True, panel=.8, least=12)
+    # Two halves of the body, with the bolt and its spring between them.
+    for s, away in ((1, 15), (-1, -15)):
+        with m.push((away, 0, 0), scale=(s, 1, 1)):
+            m.hull((0, 2, -10), (0, 9, -9), (3, 8, -9), (3, 3, -9), (3, 10, 6), (3, 1, 8), (2.4, 10, 26), (2, 3, 30), (0, 11, 26), (0, 3, 31), (0, 11.6, 4), (0, .6, 8), vents=(1, 0, 0), count=9, panel=.8, least=12)
+    m.guide((-12, 6, 4), (12, 6, 4))
+    m.guide((-12, 6, 22), (12, 6, 22))
+    m.lathe((6, .01), (24, .01), (24, 1.6), (21, 1.6), (21, 2.4), (9, 2.4), (9, 1.8), (6, 1.8), n=16, at=(0, 6, 0))
+    m.spring((0, 6, -14), (0, 6, 3), 1.7, turns=9)
+    m.guide((0, 6, 24), (0, 6, 90))
+    m.lathe((40, .8), (74, .8), (74, 1.5), (58, 1.5), (58, 2.4), (55, 2.4), (55, 1.5), (52, 1.5), (52, 2.4), (49, 2.4), (49, 1.7), (46, 1.7), (46, 3), (40, 3), n=18, at=(0, 6, 0))
+    m.lathe((84, 1), (96, 1), (96, 2.6), (94, 3.2), (86, 3.2), (84, 2.4), n=18, at=(0, 6, 0))
+    m.box((0, 6, -30), (4.6, 9, 16), .3, .12, (.8, 1))['right'].rect(.1, .14, .9, .86, .08).vents(4, .2, .3, .7, .7)
+    m.box((0, 4, -40), (5.4, 13, 3), .3, .15)
+    m.guide((0, 6, -22), (0, 6, -14))
+    # Sight above, magazine and rounds below.
+    m.hull((1.9, 21, 2), (1.9, 25.4, 4), (1.4, 27, 12), (1.9, 22, 21), (1.4, 25, 20), **side)
+    m.lathe((22, 1.5), (26, 1.8), (26, 2.4), (22, 2), n=16, at=(0, 23.6, 0))
+    m.guide((0, 11, 11), (0, 21, 11))
+    with m.push((0, -19, 12), (12, 0, 0)):
+        m.box((0, 0, 0), (4, 20, 9), .25, .1)['right'].rect(.12, .06, .88, .9).vents(6, .24, .16, .76, .76)
+        for i in range(3):
+            m.lathe((-3.6, .01), (3.4, .01), (3.4, .5), (1, 1.1), (-3.6, 1.1), n=10, at=(0, 13 + i * 3.4, 0))
+    m.guide((0, -9, 14), (0, 2, 14))
+    m.tag((18, 5, 6), 22, 24)
+    m.tag((0, 7, 14), -14, 34)
+    m.tag((0, 7, 66), -6, -26)
+    m.tag((0, 9, 90), 0, -26)
+    m.tag((0, 26, 12), -4, -20)
+    m.tag((2, -22, 12), 26, 6)
+    m.tag((0, 10, -30), 4, -22)
+
+
+def helmet(m):
+    m.hull((0, 6, 7), (4.6, 7, 5), (6, 8, -3), (4.4, 6, -10), (0, 13, 1), (3, 12.6, -5), (0, 11, -13), (4, 1, -7), (5, 3, 3), (0, 3, 6), both=True, panel=.9, least=10)
+    # Neck, below.
+    with m.push((0, -13, 0)):
+        for y in (-8, -5.6, -3.2, -.8):
+            m.lathe((y, 2), (y + 1.5, 2), (y + 1.5, 4), (y, 4), at=(0, 0, -2), axis=(0, 1, 0))
+        for x in (-6.4, 6.4):
+            m.piston((x, -9, 0), (x, 3, -1), .9)
+    m.guide((0, -13, -2), (0, 3, -2))
+    # The top of the helmet, above.
+    with m.push((0, 14, 0)):
+        m.hull((0, 8.6, 15), (7.2, 11.4, 2), (5.4, 13.4, -3), (0, 13.6, 3), (0, 7.8, 13), (7, 9.6, 1), (0, 12, -10), (4.6, 10.4, -9), both=True, panel=.9, least=12)
+    with m.push((0, 26, 0)):
+        m.box((0, 14, -3), (2.6, 5, 15), .3, .2, (.7, .6), (0, -3))['right'].path((.1, .4), (.9, .4))
+    m.guide((0, 12, 0), (0, 22, 0))
+    m.guide((0, 27, -2), (0, 38, -2))
+    # Eyes, then the visor, in front.
+    for x in (-3, 3):
+        m.lathe((14, .01), (17, .01), (17, .9), (19, 1.2), (19, 2.1), (14, 2.1), n=16, at=(x, 6.6, 3))
+        m.guide((x, 6.6, 6), (x, 6.6, 17))
+        m.guide((x, 6.6, 22), (x, 6.6, 35))
+    with m.push((0, 0, 31)):
+        m.hull((0, 8, 12.6), (6.4, 9, 3.4), (6.4, 6.4, 3.6), (0, 5, 12), (0, 6, 8), (5.6, 8, 2.8), both=True, panel=.6, least=6)
+    with m.push((0, -11, 18)):
+        m.hull((0, -3.4, 14), (0, 4, 11.6), (3.2, 4, 7.6), (2.4, -2, 8.6), (4.2, 3, 2), (3, -2.4, 2), both=True, panel=.7, least=8, vents=(1, 0, 1), count=4)
+    m.guide((0, -8, 24), (0, 4, 6))
+    # Side plates and their pivots.
+    for s in (1, -1):
+        with m.push((s * 17, 0, 0), scale=(s, 1, 1)):
+            m.hull((4, 5.4, 9.4), (7.8, 7.4, 0), (4.8, -2.6, 9), (7.2, -1, -3), (6, 1, -8), (5, 7, 3), (7, 8, -6), panel=.8, least=10, vents=(1, 0, .4), count=5)
+            m.lathe((17, .7), (18.6, .7), (18.6, 2.6), (17, 2.6), at=(0, 3.4, -2), axis=(1, 0, 0))
+            m.guide((-11, 3.4, -2), (5, 3.4, -2))
+            m.guide((7.4, 3.4, -2), (17, 3.4, -2))
+    m.tag((0, 39, 0), 26, -4)
+    m.tag((6, 25, 2), 28, -12)
+    m.tag((23.5, 4, 0), 14, 28)
+    m.tag((0, 8, 43), 2, -26)
+    m.tag((0, -11, 30), -14, 24)
+    m.tag((4, -16, -2), 30, 14)
+
+
+def launcher(m):
+    m.box((0, 0, 0), (28, 26, 22), .18, .06)['right'].rect(.08, .1, .92, .9, .07).vents(5, .16, .2, .4, .5).ring(.7, .7, 2).bolts(.04, .55)
+    spots = [(x, y) for x in (-8, 0, 8) for y in (-7.6, 0, 7.6)]
+    for x, y in spots:
+        m.washer(11, 1, 3.4, 2.7, n=18, at=(x, y, 0))
+        # A missile, out in front of its tube.
+        out = 32 + (x + 8) * .5 + (7.6 - y) * .7
+        m.lathe((out, .01), (out + 11, .01), (out + 11, .1), (out + 8, 1.5), (out + 7, 1.8), (out, 1.8), n=14, at=(x, y, 0))
+        for spin in range(4):
+            with m.push((x, y, out + 1), (0, 0, spin * 90 + 45)):
+                m.hull((1.6, -.1, -1), (1.6, .1, -1), (1.6, 0, 2.4), (3.2, 0, -1.2), (3.2, 0, 0), least=99)
+        m.guide((x, y, 12), (x, y, 20))
+        m.guide((x, y, 22), (x, y, out))
+    m.box((0, 0, 21), (27, 25, 1.6), .2, .1)
+    for x, y in spots:
+        m.washer(21.8, .5, 3.2, 2.6, n=18, at=(x, y, 0))
+    m.hull((13, 25, 12), (14, 24, 1), (12, 29, 2), (0, 27, 15), (0, 31, 3), (12, 27, -10), (0, 29, -12), both=True, panel=1.2, vents=(0, 1, 0), count=7)
+    m.guide((-11, 13, 6), (-11, 25, 6))
+    m.guide((11, 13, 6), (11, 25, 6))
+    with m.push((15, 0, 0)):
+        m.hull((14, 9, 9), (18, 4, 10), (14, -9, 8), (19, 5, -8), (15, -6, -10), (18, 11, -15), (15, 11, -14), panel=1.1, vents=(1, 0, .2), count=6)
+    m.guide((14, 2, 0), (30, 2, 0))
+    m.lathe((-24, 3), (-21, 3), (-21, 6), (-24, 6), at=(0, 0, 0), axis=(0, 1, 0))
+    m.box((0, -33, 0), (15, 8, 14), .3, .15, (.85, .85))['right'].rect(.12, .2, .88, .8).bolts(.2, .5)
+    m.guide((0, -13, 0), (0, -29, 0))
+    m.tag((6, 30, 2), 22, -12)
+    m.tag((14, -8, 0), 8, 34)
+    m.tag((33, 2, 0), 12, 24)
+    m.tag((0, 12, 21), -26, -22)
+    m.tag((8, -8, 52), 14, 26)
+    m.tag((4, -33, 7), -30, 4)
+
+
+# --- From solids to the lines that can be seen. ---
+
+DOTS = 8  # depth picture resolution, in dots a unit
+
+
+def draw(build, yaw, pitch, finest):
+    m = Model()
+    build(m)
+    view = turn(rx=pitch) @ turn(ry=yaw)
+    solids = [(points @ view.T, faces, None if out is None else out @ view.T) for points, faces, out in m.solids]
+    everything = np.concatenate([p for p, _, _ in solids])
+    low, high = everything[:, :2].min(0), everything[:, :2].max(0)
+    size = min(184 / (high[0] - low[0]), 184 / (high[1] - low[1]))
+    middle = (low + high) / 2
+
     def fit(p):
         p = np.asarray(p, float)
         return np.stack([(p[..., 0] - middle[0]) * size + 104, 104 - (p[..., 1] - middle[1]) * size, p[..., 2] * size], -1)
