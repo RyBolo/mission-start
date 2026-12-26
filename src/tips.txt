@@ -62,7 +62,7 @@ Ctrl + scroll on desktop: resize icons
 Alt + Enter: file properties
 Alt + Left: go back
 Alt + Up: go up one folder
-Shift + Delete: skip the Recycle Bin
+Shift + Delete: delete for good, no undo
 Shift + F10: right-click menu
 Shift + click a taskbar app: open another
 F5: refresh

@@ -7,7 +7,7 @@ namespace BetterStartup
 {
     /// <summary>
     /// Draws the see-through band across the middle of the screen at any moment:
-    /// lines slide out from the middle, the title fades in, then all of it closes up, the tip last.
+    /// a line shoots out and splits into the band, the title locks in, then all of it closes up, the tip last.
     /// </summary>
     public sealed class Scene : IDisposable
     {

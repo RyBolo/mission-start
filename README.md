@@ -10,6 +10,24 @@ shuts itself away. It takes about three and a half seconds. Inspired by Armored 
 **Guides:** [Change it](docs/CUSTOMIZE.md) · [Fix a problem](docs/TROUBLESHOOTING.md) ·
 [How it works](docs/HOW-IT-WORKS.md)
 
+## Install
+
+You need Windows 10 or 11. There is nothing else to download.
+
+1. On this page, click **Code**, then **Download ZIP**.
+2. Unzip it.
+3. Double-click `install.cmd`. If Windows warns you about the file, click **More info**, then **Run anyway**.
+   The scripts and code are plain text, so you can read them first.
+4. Answer the question about sound: press Enter for yes, or type `n` for no.
+
+It builds the program on your PC with the compiler that comes with Windows, then plays it once.
+From then on it plays each time you sign in.
+
+You can delete the download afterwards. Keep `uninstall.cmd` and `uninstall.ps1` if you want the
+easy way to remove it.
+
+**To update,** download the new ZIP and run `install.cmd` again. It replaces the old version.
+
 ## What it shows
 
 The title depends on the time:
@@ -48,23 +66,6 @@ Your mouse and keyboard keep working while it plays. Clicks go straight through 
 - It adds one small program and one shortcut. Uninstalling removes both.
 
 It is about 110 KB, and uses about 56 MB of memory at 1080p for the few seconds it plays.
-
-## Install
-
-You need Windows 10 or 11. There is nothing else to download.
-
-1. On this page, click **Code**, then **Download ZIP**.
-2. Unzip it.
-3. Double-click `install.cmd`.
-4. Answer the question about sound: press Enter for yes, or type `n` for no.
-
-It builds the program on your PC with the compiler that comes with Windows, then plays it once.
-From then on it plays each time you sign in.
-
-You can delete the download afterwards. Keep `uninstall.cmd` and `uninstall.ps1` if you want the
-easy way to remove it.
-
-**To update,** download the new ZIP and run `install.cmd` again. It replaces the old version.
 
 ## Remove
 
