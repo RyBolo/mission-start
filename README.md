@@ -5,6 +5,14 @@ shuts itself away. It takes about three and a half seconds. Inspired by Armored 
 
 ![A dot shoots out into a line, the line splits into a see-through band, MISSION START locks in letter by letter, a scan line draws a mech part pulled into its pieces, and the tip fades away last](docs/preview.gif)
 
+> **Status:** tested on Linux with stand-ins for the Windows parts. It has not been run on a real
+> Windows PC yet.
+
+**Guides:** [Change it](docs/CUSTOMIZE.md) · [Fix a problem](docs/TROUBLESHOOTING.md) ·
+[How it works](docs/HOW-IT-WORKS.md)
+
+## What it shows
+
 The title depends on the time:
 
 | Time | Title |
@@ -14,10 +22,13 @@ The title depends on the time:
 | 6pm to 10pm | `COMBAT READY` |
 | 10pm to 5am | `NIGHT OPERATION` |
 
-Quiet sounds play in time with it: a sweep, clicks, a thump and two beeps. You can say no to the sound when you install.
+Quiet sounds play in time with it: a sweep, clicks, a thump and two beeps. You can say
+no to the sound when you install.
 
 On the left, a part of a mech is drawn pulled apart and numbered, as in a service manual. It is one
 of five, picked at random: a thruster, a knee motor, a rifle, a head or a missile launcher.
+
+![The five schematics, each pulled apart along dashed lines with numbered pieces](docs/schematics.png)
 
 On the right, the status goes from `STARTING` to `ONLINE`. That is part of the show: it does not
 check your internet.
@@ -37,17 +48,24 @@ Your mouse and keyboard keep working while it plays. Clicks go straight through 
 - It needs no admin rights and changes no Windows settings.
 - It adds one small program and one shortcut. Uninstalling removes both.
 
+It is about 110 KB, and uses about 56 MB of memory at 1080p for the few seconds it plays.
+
 ## Install
 
-1. Download this repository: **Code**, then **Download ZIP**.
+You need Windows 10 or 11. There is nothing else to download.
+
+1. On this page, click **Code**, then **Download ZIP**.
 2. Unzip it.
 3. Double-click `install.cmd`.
-
 4. Answer the question about sound: press Enter for yes, or type `n` for no.
 
-It builds the program on your PC with the compiler that comes with Windows, then plays it
-once. Keep `uninstall.cmd` and `uninstall.ps1` if you want the easy way to remove it. You can
-delete the rest of the download.
+It builds the program on your PC with the compiler that comes with Windows, then plays it once.
+From then on it plays each time you sign in.
+
+You can delete the download afterwards. Keep `uninstall.cmd` and `uninstall.ps1` if you want the
+easy way to remove it.
+
+**To update,** download the new ZIP and run `install.cmd` again. It replaces the old version.
 
 ## Remove
 
@@ -68,16 +86,15 @@ To pause it, turn off **BetterStartup** in Task Manager, under **Startup apps**.
 
 ## Change it
 
+Edit a file, then run `install.cmd` again. [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md) has examples.
+
 | To change | Edit |
 | --- | --- |
-| Titles and their hours | `src/Report.cs` |
-| Colors and timing | `src/Scene.cs` |
+| Tips and facts | `src/tips.txt` |
+| Titles, their hours and the disk warning | `src/Report.cs` |
+| Colors, timing and layout | `src/Scene.cs` |
 | The sound | `src/Sound.cs` |
-| Tips and facts, one a line | `src/tips.txt` |
-| The mech drawings | `tools/mechs.py`, then run it with Python |
-| The disk warning | `src/Report.cs` |
-
-Then run `install.cmd` again.
+| The schematics | `tools/mechs.py`, then run it with Python |
 
 ## Credits
 
