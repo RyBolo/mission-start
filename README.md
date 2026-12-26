@@ -1,9 +1,9 @@
 # betterstartup
 
-A see-through `MISSION START` that fades in over your Windows desktop when you sign in, then
-fades away. It takes about three and a half seconds. Inspired by Armored Core VI.
+A see-through `MISSION START` that comes up over your Windows desktop when you sign in, then
+shuts itself away. It takes about three and a half seconds. Inspired by Armored Core VI.
 
-![Blue lines slide out over the desktop, MISSION START fades in with a random fact at the bottom, a mech part is drawn beside it, and the fact fades away last](docs/preview.gif)
+![A dot shoots out into a line, the line splits into a see-through band, MISSION START locks in letter by letter, a scan line draws a mech, and the tip fades away last](docs/preview.gif)
 
 The title depends on the time:
 
