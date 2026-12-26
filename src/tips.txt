@@ -1,0 +1,66 @@
+# One tip or fact a line. Keep them to about 6 words. Lines that start with # are ignored.
+# Run install.cmd again after a change.
+
+# PC tips
+Win + Shift + S: screenshot an area
+Ctrl + Shift + T: reopen closed tab
+Win + V: clipboard history
+Win + period: emoji picker
+Win + L: lock the PC
+Win + D: show the desktop
+Win + E: open File Explorer
+Ctrl + Shift + Esc: Task Manager
+Win + Left: snap window left
+Win + Tab: see all windows
+Win + Ctrl + D: new desktop
+Win + I: open Settings
+F2: rename a file
+Win + plus: zoom in anywhere
+Ctrl + L: jump to address bar
+Alt + F4: close a window
+Win + 1: open first taskbar app
+Win + P: choose screen mode
+Ctrl + Z: undo a file move
+Win + H: type with your voice
+Ctrl + Shift + V: paste plain text
+Win + Shift + Left: move window a screen left
+Ctrl + Shift + N: new folder
+Win + Home: minimise other windows
+Win + X: quick tools menu
+Ctrl + 0: reset browser zoom
+Win + G: Game Bar
+Alt + Tab: switch windows
+Win + Pause: about your PC
+Win + Ctrl + Shift + B: restart graphics
+
+# Facts
+Octopuses have three hearts
+A day on Venus outlasts its year
+Sharks are older than trees
+Bananas are berries
+Strawberries are not berries
+Wombat poo is cube shaped
+Space has no air to carry sound
+Oxford University is older than the Aztec Empire
+Jupiter has the shortest day
+Saturn is less dense than water
+Sunlight takes 8 minutes to arrive
+Lightning is hotter than the Sun's surface
+A group of crows is a murder
+Sea otters use rocks as tools
+Scotland's national animal is the unicorn
+The Eiffel Tower grows in summer
+Honey can last for centuries
+Bats are the only flying mammals
+Polar bears have black skin
+Australia is wider than the Moon
+Mars has the tallest known volcano
+The first computer mouse was wooden
+Neptune has the fastest winds
+Emperor penguins dive over 500 metres
+Tardigrades have survived in space
+Spiders are not insects
+Koalas have fingerprints
+Russia has 11 time zones
+Africa is in all four hemispheres
+Hummingbirds can fly backwards

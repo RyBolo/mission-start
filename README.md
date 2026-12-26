@@ -1,9 +1,9 @@
 # betterstartup
 
 A see-through `MISSION START` that fades in over your Windows desktop when you sign in, then
-fades away. It takes about three seconds. Inspired by Armored Core VI.
+fades away. It takes about three and a half seconds. Inspired by Armored Core VI.
 
-![Blue lines slide out over the desktop, MISSION START fades in between them, and it all fades away](docs/preview.gif)
+![Blue lines slide out over the desktop, MISSION START fades in with a random fact at the bottom, a mech part is drawn beside it, and the fact fades away last](docs/preview.gif)
 
 The title depends on the time:
 
@@ -16,8 +16,14 @@ The title depends on the time:
 
 One short, quiet sound plays with it. You can say no to the sound when you install.
 
-The small line under the title shows your PC's name. If your Windows drive is under 10% free,
-it turns amber and says how much space is left.
+On the left, a mech or one of its parts is drawn line by line, picked at random from six
+original drawings. On the right, the status goes from `STARTING` to `ONLINE`. That is part of the
+show: it does not check your internet.
+
+The small line under the title shows your PC's name. If your Windows drive is under 10% free, it
+turns amber and says how much space is left.
+
+At the bottom is a random PC tip or fact. It fades away last, so you have time to read it.
 
 Your mouse and keyboard keep working while it plays. Clicks go straight through it.
 
@@ -65,7 +71,9 @@ To pause it, turn off **BetterStartup** in Task Manager, under **Startup apps**.
 | Titles and their hours | `src/Report.cs` |
 | Colors and timing | `src/Scene.cs` |
 | The sound | `src/Sound.cs` |
-| The small line and the disk warning | `src/Report.cs` |
+| Tips and facts, one a line | `src/tips.txt` |
+| The mech drawings | `src/Schematic.cs` |
+| The disk warning | `src/Report.cs` |
 
 Then run `install.cmd` again.
 

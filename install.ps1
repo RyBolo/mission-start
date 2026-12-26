@@ -14,8 +14,9 @@ $compiler = 'Framework64', 'Framework' |
 if (-not $compiler) { throw 'The .NET Framework 4 compiler was not found on this PC.' }
 
 New-Item -ItemType Directory -Force $folder | Out-Null
-$sources = Get-ChildItem (Join-Path $PSScriptRoot 'src') -Filter *.cs | ForEach-Object { $_.FullName }
-& $compiler /nologo /target:winexe /optimize+ "/out:$exe" /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $sources
+Push-Location (Join-Path $PSScriptRoot 'src')
+& $compiler /nologo /target:winexe /optimize+ "/out:$exe" /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:tips.txt *.cs
+Pop-Location
 if ($LASTEXITCODE -ne 0) { throw 'The build failed. Nothing was added to start-up.' }
 
 if (-not $Silent) { $Silent = (Read-Host 'Play a short, quiet sound with it? [Y/n]') -match '^\s*n' }

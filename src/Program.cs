@@ -60,7 +60,6 @@ namespace BetterStartup
         readonly Bitmap picture;
         readonly Graphics graphics;
         bool isStill;
-        byte shown;
 
         public Band(Rectangle screen, Scene scene)
             : base(new Rectangle(screen.X, screen.Y + (screen.Height - scene.Height) / 2, scene.Width, scene.Height))
@@ -106,22 +105,19 @@ namespace BetterStartup
                 return;
             }
 
-            dimmer.Opacity = Scene.Dimming * Scene.Dim(t);
+            dimmer.Opacity = Scene.Dimming * Scene.Open(t);
 
-            byte show = (byte)(255 * Scene.Opacity(t));
-            if (isStill && show == shown) return;
-            if (!isStill)
-            {
-                scene.Draw(graphics, t);
-                graphics.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
-            }
+            // While nothing moves, what is on screen can stay.
+            bool wasStill = isStill;
             isStill = Scene.IsStill(t);
-            shown = show;
+            if (wasStill && isStill) return;
+            scene.Draw(graphics, t);
+            graphics.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
 
             Point place = Location, from = Point.Empty;
             Size size = new Size(scene.Width, scene.Height);
             Blend blend = new Blend();
-            blend.Alpha = show;
+            blend.Alpha = 255;
             blend.Format = 1; // each pixel has its own transparency
             if (!UpdateLayeredWindow(Handle, IntPtr.Zero, ref place, ref size, canvas, ref from, 0, ref blend, 2))
                 throw new Win32Exception();
@@ -153,7 +149,8 @@ namespace BetterStartup
                     SetProcessDPIAware();
                     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                     Rectangle screen = Screen.PrimaryScreen.Bounds;
-                    using (Scene scene = new Scene(screen.Width, screen.Height, Title.At(DateTime.Now.Hour), Report.Read()))
+                    using (Scene scene = new Scene(screen.Width, screen.Height, Title.At(DateTime.Now.Hour), Report.Read(),
+                        Tip.Pick(), Schematic.All[Chance.Below(Schematic.All.Length)]))
                     using (Band band = new Band(screen, scene))
                     {
                         band.dimmer.Show();
