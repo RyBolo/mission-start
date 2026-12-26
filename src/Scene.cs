@@ -59,7 +59,7 @@ namespace BetterStartup
             report = Draw(said.Text, 21 * u, 6 * u, said.IsWarning ? Amber : ReportBlue, Width / 2f, 220 * u, false);
             tip = Draw(tipText, 21 * u, 5 * u, Bright, Width / 2f, 276 * u, false);
             this.schematic = schematic;
-            figure = Draw("FIG. " + schematic.Name, 14 * u, 4 * u, ReportBlue, Width / 2f - SideAt * u, 284 * u, false);
+            figure = Draw("FIG. " + schematic.Name, 14 * u, 4 * u, ReportBlue, Width / 2f - SideAt * u, 308 * u, false);
             system = Draw("MAIN SYSTEM", 16 * u, 5 * u, ReportBlue, Width / 2f + SideAt * u, 122 * u, false);
             starting = Draw("STARTING", 24 * u, 5 * u, ReportBlue, Width / 2f + SideAt * u, 201 * u, false);
             online = Draw("ONLINE", 32 * u, 8 * u, Color.White, Width / 2f + SideAt * u, 201 * u, true);
@@ -126,24 +126,29 @@ namespace BetterStartup
             Paste(g, tip, said);
         }
 
-        /// <summary>The drawing on the left, traced line by line, on a faint measuring frame.</summary>
+        /// <summary>The drawing on the left, on a faint measuring frame. The pen works from the top down.</summary>
         void DrawSchematic(Graphics g, double traced, double shown)
         {
-            float x = Width / 2f - SideAt * u, y = 50 * u, size = 0.98f * u;
+            float x = Width / 2f - SideAt * u, y = 34 * u, size = 1.25f * u;
             using (Pen faint = new Pen(Fade(Line, shown * 0.25), Math.Max(1, u)))
-            using (Pen fine = new Pen(Fade(Line, shown * 0.55), Math.Max(1, u)))
-            using (Pen main = new Pen(Fade(Bright, shown), 1.8f * u))
+            using (Pen fine = new Pen(Fade(Line, shown * 0.45), Math.Max(0.7f, 0.7f * u)))
+            using (Pen edge = new Pen(Fade(Line, shown * 0.8), Math.Max(0.8f, 0.8f * u)))
+            using (Pen main = new Pen(Fade(Bright, shown), 1.4f * u))
             {
                 faint.DashPattern = new[] { 8f, 5f };
-                g.DrawLine(faint, x, y - 12 * u, x, y + 208 * u);
-                g.DrawLine(faint, x - 108 * u, y + 98 * u, x + 108 * u, y + 98 * u);
-                main.LineJoin = LineJoin.Round;
+                g.DrawLine(faint, x, y - 10 * u, x, y + 258 * u);
+                g.DrawLine(faint, x - 134 * u, y + 125 * u, x + 134 * u, y + 125 * u);
+                main.LineJoin = edge.LineJoin = fine.LineJoin = LineJoin.Round;
+                Pen[] pens = { main, edge, fine };
                 foreach (Schematic.Stroke stroke in schematic.Strokes)
                 {
-                    PointF[] points = Schematic.Traced(stroke.Points, traced);
+                    // Each stroke gets its turn by how far down it starts.
+                    double part = traced * 1.4 - stroke.Points[0].Y / 200;
+                    if (part <= 0) continue;
+                    PointF[] points = Schematic.Traced(stroke.Points, part / 0.4);
                     if (points.Length < 2) continue;
                     points = Array.ConvertAll(points, delegate(PointF p) { return new PointF(x + p.X * size, y + p.Y * size); });
-                    g.DrawLines(stroke.IsDetail ? fine : main, points);
+                    g.DrawLines(pens[stroke.Weight], points);
                 }
             }
             Paste(g, figure, shown);

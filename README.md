@@ -17,7 +17,7 @@ The title depends on the time:
 One short, quiet sound plays with it. You can say no to the sound when you install.
 
 On the left, a mech or one of its parts is drawn line by line, picked at random from six
-original drawings. On the right, the status goes from `STARTING` to `ONLINE`. That is part of the
+original designs. Each was modelled in 3D, then turned into a line drawing. On the right, the status goes from `STARTING` to `ONLINE`. That is part of the
 show: it does not check your internet.
 
 The small line under the title shows your PC's name. If your Windows drive is under 10% free, it
@@ -72,7 +72,7 @@ To pause it, turn off **BetterStartup** in Task Manager, under **Startup apps**.
 | Colors and timing | `src/Scene.cs` |
 | The sound | `src/Sound.cs` |
 | Tips and facts, one a line | `src/tips.txt` |
-| The mech drawings | `src/Schematic.cs` |
+| The mech drawings | `tools/mechs.py`, then run it with Python |
 | The disk warning | `src/Report.cs` |
 
 Then run `install.cmd` again.
