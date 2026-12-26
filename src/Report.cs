@@ -3,6 +3,18 @@ using System.IO;
 
 namespace BetterStartup
 {
+    /// <summary>What the big words say, by the hour on the PC's clock.</summary>
+    public static class Title
+    {
+        public static string At(int hour)
+        {
+            if (hour < 5 || hour >= 22) return "NIGHT OPERATION";
+            if (hour < 12) return "MISSION START";
+            if (hour < 18) return "SORTIE READY";
+            return "COMBAT READY";
+        }
+    }
+
     /// <summary>What the small line under the title says.</summary>
     public sealed class Report
     {

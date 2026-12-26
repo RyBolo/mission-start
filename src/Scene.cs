@@ -7,7 +7,7 @@ namespace BetterStartup
 {
     /// <summary>
     /// Draws the see-through band across the middle of the screen at any moment:
-    /// lines slide out from the middle, MISSION START fades in, then it all fades away.
+    /// lines slide out from the middle, the title fades in, then it all fades away.
     /// </summary>
     public sealed class Scene : IDisposable
     {
@@ -27,8 +27,6 @@ namespace BetterStartup
         /// <summary>How dark the desktop behind gets, from 0 to 1.</summary>
         public const double Dimming = 0.35;
 
-        const string Title = "MISSION START";
-
         public static readonly Color Navy = Color.FromArgb(4, 16, 36);
         static readonly Color Tint = Color.FromArgb(150, 10, 46, 92);
         static readonly Color Line = Color.FromArgb(143, 211, 255);
@@ -41,14 +39,14 @@ namespace BetterStartup
         readonly float u; // one pixel on a 1920 by 1080 screen
         readonly Bitmap title, report;
 
-        public Scene(int screenWidth, int screenHeight, Report said)
+        public Scene(int screenWidth, int screenHeight, string words, Report said)
         {
             u = Math.Min(screenWidth / 1920f, screenHeight / 1080f);
             Width = screenWidth;
             Height = (int)(296 * u);
 
             // The words never change, so they are drawn once and only faded after that.
-            title = Words(Title, 100 * u, 34 * u, Color.White, 128 * u, true);
+            title = Words(words, 100 * u, 34 * u, Color.White, 128 * u, true);
             report = Words(said.Text, 21 * u, 6 * u, said.IsWarning ? Amber : ReportBlue, 220 * u, false);
         }
 
@@ -132,8 +130,8 @@ namespace BetterStartup
                 RectangleF box = path.GetBounds();
                 using (Matrix move = new Matrix())
                 {
-                    // Too long for the screen: shrink to fit.
-                    float fit = Math.Min(1, Width * 0.9f / box.Width);
+                    // Too long to sit between the corner marks: shrink to fit.
+                    float fit = Math.Min(1, 1190 * u / box.Width);
                     move.Translate(Width / 2f, centerY);
                     move.Scale(fit, fit);
                     move.Translate(-box.X - box.Width / 2, -box.Y - box.Height / 2);

@@ -142,7 +142,7 @@ namespace BetterStartup
         }
 
         [STAThread]
-        static void Main()
+        static void Main(string[] options)
         {
             // Whatever goes wrong, never stay on the screen.
             using (new System.Threading.Timer(delegate { Environment.Exit(1); }, null, 10000, Timeout.Infinite))
@@ -153,11 +153,12 @@ namespace BetterStartup
                     SetProcessDPIAware();
                     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                     Rectangle screen = Screen.PrimaryScreen.Bounds;
-                    using (Scene scene = new Scene(screen.Width, screen.Height, Report.Read()))
+                    using (Scene scene = new Scene(screen.Width, screen.Height, Title.At(DateTime.Now.Hour), Report.Read()))
                     using (Band band = new Band(screen, scene))
                     {
                         band.dimmer.Show();
-                        Application.Run(band);
+                        bool isSilent = Array.IndexOf(options, "silent") >= 0;
+                        using (isSilent ? null : Sound.Play()) Application.Run(band);
                     }
                 }
                 catch (Exception problem)
