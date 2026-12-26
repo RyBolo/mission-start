@@ -3,7 +3,7 @@
 A see-through `MISSION START` that comes up over your Windows desktop when you sign in, then
 shuts itself away. It takes about three and a half seconds. Inspired by Armored Core VI.
 
-![A dot shoots out into a line, the line splits into a see-through band, MISSION START locks in letter by letter, a scan line draws a mech, and the tip fades away last](docs/preview.gif)
+![A dot shoots out into a line, the line splits into a see-through band, MISSION START locks in letter by letter, a scan line draws a mech part pulled into its pieces, and the tip fades away last](docs/preview.gif)
 
 The title depends on the time:
 
@@ -16,9 +16,11 @@ The title depends on the time:
 
 Quiet sounds play in time with it: a sweep, clicks, a thump and two beeps. You can say no to the sound when you install.
 
-On the left, a mech or one of its parts is drawn line by line, picked at random from six
-original designs. Each was modelled in 3D, then turned into a line drawing. On the right, the status goes from `STARTING` to `ONLINE`. That is part of the
-show: it does not check your internet.
+On the left, a part of a mech is drawn pulled apart and numbered, as in a service manual. It is one
+of five, picked at random: a thruster, a knee motor, a rifle, a head or a missile launcher.
+
+On the right, the status goes from `STARTING` to `ONLINE`. That is part of the show: it does not
+check your internet.
 
 The small line under the title shows your PC's name. If your Windows drive is under 10% free, it
 turns amber and says how much space is left.

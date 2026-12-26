@@ -6,7 +6,7 @@ using System.IO;
 namespace BetterStartup
 {
     /// <summary>
-    /// A line drawing of a mech or one of its parts, from mechs.txt, which is built into the program.
+    /// A line drawing of a part of a mech, pulled apart, from mechs.txt, which is built into the program.
     /// tools/mechs.py makes that file and says how it is laid out.
     /// </summary>
     public sealed class Schematic
