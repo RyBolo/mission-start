@@ -1,6 +1,6 @@
 """Draws src/mechs.txt: each mech part is modelled in 3D here, then turned into the lines you would see.
 
-Only needed to change the drawings:  python tools/mechs.py   (needs numpy)
+Only needed to change the drawings:  python tools/mechs.py   (needs numpy and scipy)
 
 A line in mechs.txt is a weight (0 outline, 1 edge, 2 fine detail), then x,y pairs in tenths,
 with x from -1000 to 1000 and y from 0 to 2000.
@@ -8,6 +8,7 @@ with x from -1000 to 1000 and y from 0 to 2000.
 import math
 import os
 import numpy as np
+from scipy.spatial import ConvexHull
 
 
 def turn(rx=0, ry=0, rz=0):
@@ -69,6 +70,59 @@ class Face:
         return self
 
 
+def shrink(corners, normal, by):
+    """The polygon with every side moved in, or None if nothing is left."""
+    n, lines = len(corners), []
+    middle = corners.mean(0)
+    for p, q in zip(corners, np.roll(corners, -1, 0)):
+        inward = np.cross(normal, q - p)
+        inward /= np.linalg.norm(inward)
+        if inward @ (middle - p) < 0:
+            inward = -inward
+        if inward @ (middle - p) < by * 1.25:
+            return None
+        lines.append((p + inward * by, q - p))
+    result = []
+    for (p, d), (q, e) in zip([lines[-1]] + lines[:-1], lines):
+        cross = np.cross(d, e)
+        if cross @ cross < 1e-9:
+            result.append(q)
+            continue
+        result.append(p + d * (np.cross(q - p, e) @ cross) / (cross @ cross))
+    result = np.array(result)
+    reach = max(np.linalg.norm(c - middle) for c in corners)
+    return result if max(np.linalg.norm(r - middle) for r in result) < reach else None
+
+
+CREASE = 24  # degrees: a gentler bend than this gets no line
+
+
+def crossing(corners, along, at):
+    """Where a cut square to along, through at, meets the rim."""
+    hits = []
+    for p, q in zip(corners, np.roll(corners, -1, 0)):
+        a, b = (p - at) @ along, (q - at) @ along
+        if a * b < 0:
+            hits.append(p + (q - p) * a / (a - b))
+    return hits if len(hits) == 2 else None
+
+
+def blunt(points):
+    """Pulls far points in and cuts them off square, so a spike becomes a short fin."""
+    middle = np.median(points, 0)
+    away = np.linalg.norm(points - middle, axis=1)
+    limit = np.median(away) * 1.55
+    result = []
+    for i, p in enumerate(points):
+        if away[i] > limit:
+            p = middle + (p - middle) * (limit + (away[i] - limit) * .3) / away[i]
+            others = [q for j, q in enumerate(points) if j != i and away[j] <= limit]
+            result += [p + (q - p) * .22 for q in others]
+        else:
+            result.append(p)
+    return np.array(result)
+
+
 class Model:
     def __init__(self):
         self.solids, self.lines, self.stack = [], [], [(np.eye(3), np.zeros(3))]
@@ -121,6 +175,125 @@ class Model:
             'top': Face(self, cap[0], cap[1], cap[5], cap[4]),
         }
 
+    def hull(self, *points, both=False, panel=1.3, least=26, vents=None, count=5):
+        """Sharp armour: the tightest solid around the points. both adds their mirror images in x.
+        Large faces get a panel line this far in; the face nearest the direction vents gets slots too."""
+        points = [tuple(map(float, p)) for p in points]
+        if both:
+            points = sorted(set(points + [(-x, y, z) for x, y, z in points]))
+        points = blunt(np.array(points))
+        shape = ConvexHull(points)
+        self.solids.append((self.place(points), [list(t) for t in shape.simplices], False))
+
+        # Neighbours that hardly bend make one plate.
+        count_of = len(shape.simplices)
+        plate = list(range(count_of))
+        areas = [np.linalg.norm(np.cross(points[b] - points[a], points[c] - points[a])) / 2 for a, b, c in shape.simplices]
+        facing = {i: shape.equations[i][:3] * areas[i] for i in range(count_of)}
+        unit = lambda v: v / np.linalg.norm(v)
+        bends = sorted((-(shape.equations[i][:3] @ shape.equations[j][:3]), i, j) for i in range(count_of) for j in shape.neighbors[i] if i < j)
+        for bend, i, j in bends:
+            p, q = plate[i], plate[j]
+            if p != q and unit(facing[p]) @ unit(facing[q]) > math.cos(math.radians(CREASE)):
+                facing[p] = facing[p] + facing[q]
+                plate = [p if k == q else k for k in plate]
+        sides = []
+        for p in sorted(set(plate)):
+            mine = [i for i in range(count_of) if plate[i] == p]
+            normal, corners = unit(facing[p]), points[sorted({c for i in mine for c in shape.simplices[i]})]
+            middle = corners.mean(0)
+            corners = corners - np.outer((corners - middle) @ normal, normal)  # flat, for drawing on
+            across = np.cross(normal, (0, 1, 0) if abs(normal[1]) < .9 else (1, 0, 0))
+            across, up = unit(across), np.cross(normal, unit(across))
+            flat = np.stack([(corners - middle) @ across, (corners - middle) @ up], 1)
+            try:
+                rim = ConvexHull(flat)
+            except Exception:
+                continue
+            sides.append((normal, corners[rim.vertices] + normal * .15, rim.volume))
+        slotted = None
+        if vents is not None:
+            way = unit(np.array(vents, float))
+            slotted = max(range(len(sides)), key=lambda i: sides[i][0] @ way * sides[i][2] ** .3)
+        for i, (normal, corners, area) in enumerate(sides):
+            inner = shrink(corners, normal, panel) if area >= least else None
+            if inner is None:
+                continue
+            self.outline(inner)
+            self.fittings(inner, normal, panel, area, count if i == slotted else 0)
+        return self
+
+    def outline(self, corners):
+        placed = self.place(corners)
+        self.lines += list(zip(placed, np.roll(placed, -1, 0)))
+
+    def fittings(self, corners, normal, panel, area, slots):
+        """What sits on a plate: bolts, a seam, a hatch or slots, more of it on larger plates."""
+        ends = max(zip(corners, np.roll(corners, -1, 0)), key=lambda e: np.linalg.norm(e[1] - e[0]))
+        along = (ends[1] - ends[0]) / np.linalg.norm(ends[1] - ends[0])
+        reach = (corners - corners[0]) @ along
+        low, high = reach.min(), reach.max()
+        middle = corners.mean(0)
+        if area > 60:
+            for c in corners:
+                self.ring(c + (middle - c) / np.linalg.norm(middle - c) * panel * 1.1, normal, .42, 6)
+        if slots:
+            self.slots(shrink(corners, normal, panel * .8), slots)
+            return
+        if area > 45:
+            # A seam straight across, with a step in it.
+            at = corners[0] + along * (low + (high - low) * .62)
+            cut = crossing(corners, along, at)
+            if cut is not None:
+                p, q = cut
+                step = along * (high - low) * .07
+                m1, m2 = p + (q - p) * .42, p + (q - p) * .58
+                placed = self.place([p, m1, m2 + step, q + step * .999])
+                self.lines += list(zip(placed, placed[1:]))
+        if area > 80:
+            spot = corners[0] + along * (low + (high - low) * .36)
+            cut = crossing(corners, along, spot)
+            if cut is not None:
+                p, q = cut
+                wide = np.linalg.norm(q - p)
+                side = (q - p) / wide
+                w, h = min(wide * .26, 4), min((high - low) * .11, 5)
+                c = (p + q) / 2
+                hatch = [c - side * w - along * h, c + side * w - along * h, c + side * w + along * h * .5, c + side * w * .5 + along * h, c - side * w + along * h]
+                self.outline(np.array(hatch))
+                for k in (-.45, 0, .45):
+                    self.lines.append(tuple(self.place([c - side * w * .6 + along * h * k, c + side * w * .5 + along * h * k])))
+
+    def ring(self, at, normal, r, n):
+        side = np.cross(normal, (0, 1, 0) if abs(normal[1]) < .9 else (1, 0, 0))
+        side = side / np.linalg.norm(side)
+        up = np.cross(normal, side)
+        self.outline(np.array([at + side * r * math.cos(2 * math.pi * i / n) + up * r * math.sin(2 * math.pi * i / n) for i in range(n)]))
+
+    def piston(self, a, b, r=1):
+        """A hydraulic ram: a thick sleeve and a thin rod."""
+        a, b = np.array(a, float), np.array(b, float)
+        half = a + (b - a) * .55
+        self.tube(a, half, (0, r), (.9, r), (.9, r * 1.25), (1, r * 1.25), n=12)
+        self.tube(half, b, r * .55, n=10)
+
+    def slots(self, corners, count):
+        """Parallel cuts across a face, from its longest side to the far one."""
+        if corners is None:
+            return
+        ends = max(zip(corners, np.roll(corners, -1, 0)), key=lambda e: np.linalg.norm(e[1] - e[0]))
+        along = (ends[1] - ends[0]) / np.linalg.norm(ends[1] - ends[0])
+        reach = (corners - ends[0]) @ along
+        for i in range(count):
+            at = reach.min() + (reach.max() - reach.min()) * (i + .5) / count
+            hits = []
+            for p, q in zip(corners, np.roll(corners, -1, 0)):
+                a, b = (p - ends[0]) @ along - at, (q - ends[0]) @ along - at
+                if a * b < 0:
+                    hits.append(p + (q - p) * a / (a - b))
+            if len(hits) == 2:
+                self.lines.append(tuple(self.place(hits)))
+
     def tube(self, a, b, *radii, n=20, bore=0):
         """A round part from a to b. Give radii as r or (share of the length, r)."""
         a, b = np.array(a, float), np.array(b, float)
@@ -143,67 +316,65 @@ class Model:
         self.tube(at - axis * wide / 2, at + axis * wide / 2, (0, r * .8), (.12, r), (.88, r), (1, r * .8), bore=r * .45)
 
 
-# --- The parts, at the size they have on the whole mech, which stands on y = 0 and faces +z. ---
+# --- The parts, at about the size they have on the whole mech, which faces +z. ---
 
 def head(m):
-    m.tube((0, -5, 0), (0, 2, 0), 4.2, 3.4)
-    m.box((0, 1, 1), (11, 4, 11), .4)['front'].slats(5, .2, .2, .8, .8)
-    skull = m.box((0, 8, -1), (12, 11, 14), .45, .12, (.78, .8), (0, -1))
-    skull['right'].rect(.15, .15, .8, .8, .15).vents(3, .3, .3, .65, .55).bolts(.08, .35)
-    skull['left'].rect(.15, .15, .8, .8, .15)
-    m.box((0, 7.6, 6.2), (9.4, 2.6, 2.6), .3, .1)['front'].path((.05, .5), (.95, .5)).ring(.3, .5, .8).ring(.7, .5, .8)
-    m.box((0, 11, 5), (11, 3, 6), .4, .15, (.8, .7), (0, -1.6))['front'].path((.5, 0), (.5, 1)).path((.2, 0), (.3, 1)).path((.8, 0), (.7, 1))
-    m.box((0, 3.4, 6.4), (6.4, 5, 4), .5, .15, (1.2, 1), (0, .8))['front'].vents(4, .2, .2, .8, .8)
-    m.box((0, 15, -1.5), (2.6, 4.5, 11), .3, .2, (.7, .6), (0, -2))['right'].path((.1, .4), (.9, .4))
+    m.tube((0, -9, -3), (0, 3, -2), 3, 2.6)
+    for y in (-8, -6, -4):
+        m.tube((0, y, -3), (0, y + 1, -3), 3.9)
+    for s in (1, -1):
+        m.piston((s * 5, -9, -1), (s * 3.4, 1, -2), .9)
+    m.hull((0, 6, 11), (4.6, 7, 5), (6, 8, -3), (4.4, 6, -10), (0, 13, 1), (3, 12.6, -5), (0, 11, -13), (4, 1, -7), (5, 3, 3), (0, 3, 8), both=True)
+    # The brow: a long peak over the eyes.
+    m.hull((0, 8.6, 16), (7.2, 11.4, 2), (5.4, 13.4, -3), (0, 13.6, 3), (0, 7.8, 13), (7, 9.6, 1), both=True, panel=.9, least=12)
+    m.hull((0, 7.6, 12.6), (6, 9, 3.4), (6, 7.2, 3.6), (0, 5.6, 12), (0, 6, 4), both=True, panel=.6, least=6)
+    # Jaw and cheeks.
+    m.hull((0, -3.4, 14), (0, 4, 11.6), (3.2, 4, 7.6), (2.4, -2, 8.6), (4.2, 3, 0), (3, -2.4, 0), both=True, panel=.7, least=8, vents=(1, 0, 1), count=4)
     for s in (1, -1):
         with m.push(scale=(s, 1, 1)):
-            m.box((7, 7, 0), (3.2, 8, 8), .35, .15, (.8, .8), rot=(0, 0, -6))['right'].rect(.2, .2, .8, .8).ring(.5, .5, 1.5).bolts(.1, .3)
-            m.box((4.6, 3, 5), (3, 5, 5.5), .4, .15, (1, .8), rot=(0, 18, 0))['right'].vents(3, .2, .3, .8, .7)
-    m.box((8.6, 15, -3), (1, 13, 2.4), .3, .1, (.5, .4), (.8, -3))['right'].path((.5, .05), (.5, .95))
-    m.tube((-8, 9, -2), (-8.8, 21, -5), .45, .2, n=8)
+            m.hull((4, 5.4, 9.4), (7.8, 7.4, 0), (4.8, -2.6, 9), (7.2, -1, -3), (6, 1, -8), (5, 7, 3), (7, 8, -6), panel=.8, least=10, vents=(1, 0, .4), count=4)
+            m.hull((6, 10, 1), (7.6, 9, -3), (6, 5, -4), (5.4, 9, -7), (9, 22, -14), panel=.6, least=10)
+            m.joint((7.2, 4.6, -3), 2, 1.6)
+    m.box((0, 14, -3), (2.6, 4.5, 13), .3, .2, (.7, .6), (0, -3))['right'].path((.1, .4), (.9, .4))
 
 
 def core(m):
-    m.box((0, 2, 0), (20, 9, 15), .4, .1, (1.15, 1.1))['front'].slats(6, .15, .2, .85, .8)
-    chest = m.box((0, 20, 0), (33, 27, 21), .45, .1, (.96, .9), (0, -1))
-    chest['right'].rect(.12, .12, .88, .9, .12).vents(5, .25, .5, .75, .78).ring(.5, .28, 2.4).ring(.5, .28, 1.2).bolts(.06, .5)
-    chest['left'].rect(.12, .12, .88, .9, .12)
-    chest['top'].rect(.1, .1, .9, .9).ring(.5, .45, 5)
-    hatch = m.box((0, 21, 11), (14, 19, 8), .5, .14, (1.25, .75), (0, -2.4))
-    hatch['front'].rect(.14, .08, .86, .9, .16).path((.14, .5), (.36, .5), (.44, .4), (.56, .4), (.64, .5), (.86, .5)).ring(.5, .68, 1.6).ring(.5, .68, .9).vents(3, .34, .14, .66, .3)
-    hatch['right'].path((.2, .1), (.8, .9)).path((.2, .4), (.8, .95))
-    m.box((0, 7.5, 9), (12, 9, 9), .45, .14, (1.15, 1.1), (0, 1))['front'].rect(.15, .15, .85, .85).vents(3, .3, .3, .7, .7)
+    m.hull((0, -4, 5), (4.4, -4, 2), (5.6, 8, 5), (0, 8, 8), (4.4, -4, -5), (6, 8, -7), both=True, vents=(0, 0, 1), count=4)
+    for s in (1, -1):
+        m.piston((s * 7, -4, 2), (s * 9, 11, 3), 1.2)
+        m.piston((s * 6, -4, -5), (s * 10, 12, -6), 1.2)
+    # The chest: wide at the top, running to a prow at the front.
+    m.hull((0, 15, 17), (8, 22, 11), (18, 28, 3), (19, 31, -7), (12, 34, -9), (5, 32, 4), (0, 30, 8), (14, 13, -9), (6, 5, 4), (0, 4, 6), (6, 5, -9), both=True)
+    m.hull((0, 16, 23), (5, 24, 14), (3.6, 32, 5), (0, 32.6, 6), (3, 8, 12), (0, 5, 13), both=True, panel=1, least=16, vents=(1, .2, 1), count=6)
+    m.hull((0, 24, 19.5), (1.6, 27, 14), (0, 30, 11), (1.4, 21.5, 18), both=True, panel=.5, least=5)
     for s in (1, -1):
         with m.push(scale=(s, 1, 1)):
-            vent = m.box((11.6, 25, 9.6), (8.6, 12, 7), .3, .12, (1, .7), (0, -1.6), rot=(0, 16, 0))
-            vent['front'].rect(.12, .1, .88, .9).vents(6, .2, .2, .8, .8, -.06)
-            vent['right'].rect(.2, .15, .8, .85)
-            m.box((11, 12, 8.4), (8, 10, 7), .35, .14, (1.1, 1.1), rot=(0, 14, 0))['front'].rect(.15, .15, .85, .85, .15).bolts(.26, .4)
-            m.box((10, 34.6, -1), (9, 4, 15), .3, .15, (.8, .85))['top'].rect(.15, .1, .85, .6).vents(3, .25, .7, .75, .9)
-            m.joint((18, 25, -1), 6, 5)
-            thrust = m.box((8, 24, -14), (11, 20, 9), .3, .1, (.85, 1))
-            thrust['right'].rect(.15, .1, .85, .6).vents(4, .25, .7, .75, .9)
-            m.tube((8, 13, -16), (8, 6, -19), (0, 3), (.3, 3.4), (1, 4.6), bore=3.4)
-            m.tube((13.5, 31, -12), (16, 36, -14), 1.3, 1.3, n=10, bore=.7)
-    m.box((0, 34, 3), (12, 4, 9), .4, .2, (.8, .8))['front'].vents(2, .2, .35, .8, .65)
+            m.hull((6.4, 24, 14.5), (19, 31, 6), (19, 24, 7), (8, 15, 13), (8, 25, 3), (18, 27, -2), vents=(.3, 0, 1), count=7, panel=1)
+            m.hull((4, 12, 13.4), (15, 17, 6), (12, 8, 5), (3, 4, 9), (11, 11, -5), panel=.9, least=14, vents=(.5, -.4, 1), count=4)
+            m.hull((13, 15, 4), (17, 21, 0), (13, 9, -6), (18, 14, -10), (12, 18, -8), panel=.9, least=14)
+            m.hull((5, 32, 5), (14, 34, 0), (8, 33, -9), (12, 34, -9), (12, 39, -11), panel=.9, least=14)
+            m.joint((19, 25, -2), 5.4, 5)
+            # Boosters, and the blades above them.
+            m.hull((3, 12, -8), (14, 14, -8), (15, 31, -8), (4, 34, -8), (6, 31, -21), (13, 28, -20), (10, 12, -17), vents=(1, 0, -.3), count=6)
+            m.tube((9, 15, -15), (10, 4, -23), (0, 2.6), (.35, 3), (1, 5), bore=3.8)
+            m.tube((12, 24, -16), (17, 17, -27), (0, 1.8), (.35, 2.2), (1, 3.8), n=16, bore=2.8)
+            m.hull((8, 32, -13), (13, 26, -14), (15, 31, -17), (9, 28, -20), (18, 43, -27), (14, 44, -26), panel=1, least=18)
 
 
 def arm(m):
     """The right arm. Its shoulder joint is at the origin."""
     m.joint((-1, 0, 0), 5, 8)
-    pad = m.box((7, 3, 0), (16, 17, 21), .3, .12, (.72, .8), (-1, 0), rot=(0, 0, -8))
-    pad['right'].rect(.1, .1, .9, .88, .12).path((.1, .42), (.4, .42), (.5, .3), (.9, .3)).ring(.68, .64, 2).vents(3, .2, .56, .45, .76).bolts(.05, .5)
-    pad['front'].rect(.12, .1, .88, .88, .12).vents(4, .25, .2, .75, .45).path((.12, .56), (.88, .56)).ring(.5, .72, 1.3)
-    pad['top'].rect(.15, .15, .85, .85).path((.5, .15), (.5, .85))
-    m.box((9, -5.6, 0), (12, 3, 16), .3, .2)['right'].slats(6, .1, .2, .9, .8)
+    # Shoulder armour: a wide wedge over a squarer plate.
+    m.hull((-4, 9, 9), (-4, 9, -9), (9, 14, 7), (9, 14, -8), (18, 13, -5), (17, 9, 6), (10, 3, 14), (18, 0, 7), (18, 1, -9), (0, -3, 9), (0, -3, -10), (9, 2, -13), vents=(.5, 0, 1), count=6)
+    m.hull((9, 5, 11), (18, 5, 7), (19, 4, -7), (10, -7, 9), (19, -13, 4), (18, -12, -6), (11, -7, -9), (11, 4, -10), panel=1.1, vents=(1, 0, 0), count=6)
     m.box((6, -13, 0), (7, 14, 8), .35)['front'].rect(.2, .2, .8, .8).path((.2, .5), (.8, .5))
     m.tube((9.7, -7, 2.4), (9.7, -19, 2.4), .9, n=10)
     m.joint((6, -22, 0), 4.6, 10)
-    with m.push((6, -22, 0), (-16, 0, 0)):
-        fore = m.box((0, -16, 1), (12, 25, 14), .35, .1, (.8, .85))
+    with m.push((6, -22, 0), (-22, 0, 0)):
+        fore = m.box((0, -16, 1), (10, 25, 11), .4, .12, (1.25, 1.35))
         fore['right'].rect(.12, .08, .88, .7, .12).path((.12, .4), (.88, .5)).vents(3, .28, .16, .72, .3).ring(.5, .82, 1.4).bolts(.06, .4)
         fore['front'].rect(.15, .1, .85, .6, .15).vents(5, .28, .7, .72, .92).path((.5, .1), (.5, .6))
-        m.box((6.6, -15, 1), (3, 19, 9), .3, .2, (.8, .7))['right'].rect(.18, .1, .82, .9).vents(4, .3, .2, .7, .45).ring(.5, .7, 1.3)
+        m.hull((5, 0, 6), (8, -1, 0), (6, 0, -8), (9.5, -10, 1), (7, -26, 6), (6, -14, 8), (6, -22, -4), (6, 7, -12), panel=.9, least=14, vents=(1, 0, 0), count=6)
         m.box((0, -30, 1), (8, 4, 8), .3)['front'].slats(4, .2, .2, .8, .8)
         m.box((0, -34, 1), (7, 6, 8), .3, .15)['right'].rect(.15, .2, .85, .8)
         for i in range(4):
@@ -215,33 +386,32 @@ def arm(m):
 def leg(m):
     """The right leg. Its hip joint is at the origin and its foot 95 below."""
     m.joint((0, 0, 0), 6, 9)
-    with m.push(rot=(-9, 0, 4)):
-        thigh = m.box((2, -18, 1), (15, 30, 17), .4, .1, (1.05, 1.05))
+    with m.push(rot=(-16, 0, 4)):
+        thigh = m.box((2, -18, 1), (12.5, 30, 14), .45, .12, (1.25, 1.25))
         thigh['right'].rect(.12, .1, .88, .9, .12).path((.12, .55), (.45, .55), (.55, .45), (.88, .45)).ring(.5, .74, 2.2).ring(.5, .74, 1.1).vents(4, .25, .18, .75, .34).bolts(.05, .5)
         thigh['front'].rect(.14, .08, .86, .92, .14).path((.14, .62), (.86, .62)).slats(5, .28, .7, .72, .84).path((.5, .08), (.5, .62))
         m.box((2, -15, 10), (9, 18, 4), .4, .2, (.9, .8))['front'].rect(.2, .1, .8, .9).vents(4, .3, .2, .7, .5)
         m.joint((2, -36, 0), 6.4, 15)
-    with m.push((4.5, -36, 5), (13, 0, 0)):
-        knee = m.box((0, 0, 7), (12, 13, 6), .45, .2, (.8, .8))
-        knee['front'].rect(.18, .15, .82, .85, .15).ring(.5, .5, 1.8).vents(2, .3, .2, .7, .28)
-        shin = m.box((0, -24, 0), (17, 38, 19), .4, .08, (.82, .82), (0, 1))
+    with m.push((4.5, -34, 9), (17, 0, 0)):
+        # A knee guard that points up, over a shin that narrows to the ankle.
+        m.hull((-5, -4, 5), (5, -4, 5), (-6, 3, 4), (6, 3, 4), (-2, 11, 10), (2, 11, 10), (0, -10, 10), (0, 1, 13), panel=.9, least=12, vents=(0, 0, 1), count=3)
+        shin = m.box((0, -24, 0), (11.5, 38, 12), .42, .08, (1.42, 1.6), (0, -2))
         shin['right'].rect(.1, .06, .9, .62, .1).rect(.2, .68, .8, .92, .06).path((.1, .3), (.4, .3), (.55, .42), (.9, .42)).vents(5, .25, .1, .75, .24).ring(.7, .52, 1.4).bolts(.05, .5)
         shin['front'].rect(.14, .06, .86, .6, .12).path((.14, .34), (.4, .34), (.5, .26), (.6, .34), (.86, .34)).vents(5, .26, .68, .74, .86)
-        guard = m.box((0, -22, 10), (9.5, 28, 5), .5, .2, (1, .7), (0, -1))
+        guard = m.box((0, -24, 7.4), (6.5, 28, 5), .5, .2, (1.35, .8), (0, 1.5))
         guard['front'].rect(.16, .06, .84, .94, .12).path((.5, .06), (.5, .4)).ring(.5, .74, 1.4).vents(3, .3, .48, .7, .6)
-        fin = m.box((9, -23, -4), (4, 26, 11), .3, .2, (.8, .7), (0, -2))
-        fin['right'].rect(.15, .08, .85, .92, .1).vents(5, .28, .6, .72, .84).path((.15, .35), (.85, .45))
+        m.hull((7, -5, 5), (9, -14, 5), (6, -36, 2), (8, -10, -8), (9.6, -16, -5), (9, 2, -14), (7, -28, -6), panel=1, least=16, vents=(1, 0, .2), count=6)
         m.tube((0, -16, -11), (0, -30, -13), (0, 2.6), (.4, 3), (1, 4), bore=2.8)
         m.tube((-4.5, -40, -5), (-4.5, -50, -3), 1.1, n=10)
         m.tube((4.5, -40, -5), (4.5, -50, -3), 1.1, n=10)
-    with m.push((4.5, -84, -4)):
+    with m.push((4.5, -83, -4.5)):
         m.joint((0, 1, 0), 4.6, 13)
-        toe = m.box((0, -6.5, 9), (16, 9, 22), .35, .15, (.75, .55), (0, -5))
+        toe = m.box((0, -6.5, 8), (14, 9, 20), .5, .15, (.7, .5), (0, -5))
         toe['front'].rect(.15, .15, .85, .8).path((.38, .15), (.38, .8)).path((.62, .15), (.62, .8))
         toe['right'].rect(.12, .18, .85, .8, .1).vents(3, .3, .35, .65, .65)
         toe['top'].rect(.15, .1, .85, .9).vents(3, .25, .3, .75, .6)
-        for x in (-5, 0, 5):
-            m.box((x, -9, 21), (4, 4, 6), .3, .2, (.8, .5), (0, -1.5))
+        for x in (-1, 1):  # two wedge toes
+            m.hull((x * .6, -11, 14), (x * 6.6, -11, 14), (x * .6, -5, 15), (x * 6, -5, 14), (x * 2, -11, 27), (x * 5, -11, 26), (x * 3.4, -8.6, 25), panel=.7, least=9)
         m.box((0, -8, -8), (11, 6, 11), .35, .15, (.8, .8), (0, 2))['right'].rect(.2, .2, .8, .8)
         m.box((8.6, -3, 3), (3, 8, 10), .3, .2, (.8, .8))['right'].rect(.2, .2, .8, .8).ring(.5, .5, 1.5)
 
@@ -263,26 +433,19 @@ def hips(m):
 
 def rifle(m):
     """Points along +z, with its grip at the origin."""
-    body = m.box((0, 6, 8), (6, 9, 34), .3, .1, (.8, .96))
-    body['right'].rect(.05, .12, .42, .85, .06).rect(.48, .4, .72, .82, .04).path((.48, .25), (.95, .25)).vents(5, .77, .4, .93, .8).ring(.24, .5, 1.6).bolts(.03, .4)
-    body['top'].vents(9, .3, .1, .7, .9)
-    m.box((0, 5.4, 31), (5, 6.4, 16), .35, .12, (.8, .95))['right'].rect(.08, .2, .92, .8).slats(7, .16, .32, .84, .68)
-    m.tube((0, 6.4, 38), (0, 6.4, 64), (0, 1.5), (.7, 1.5), (.7, 1.5), (1, 1.5), n=14)
-    for z in (42, 46, 50):
-        m.tube((0, 6.4, z), (0, 6.4, z + 1.4), 2.1, n=14)
-    m.tube((0, 6.4, 57), (0, 6.4, 67), (0, 2.2), (.15, 2.7), (.85, 2.7), (1, 2.2), n=14, bore=1.2)
-    m.tube((0, 2.8, 30), (0, 2.8, 48), 1.1, n=10, bore=.6)
-    m.box((0, 13.4, 9), (3.6, 4.6, 15), .3, .15, (.8, .85))['right'].rect(.1, .2, .9, .8).ring(.75, .5, 1.1).path((.1, .5), (.55, .5))
-    m.tube((0, 13.6, 16), (0, 13.6, 20), 1.8, 2.3, n=14, bore=1.6)
-    m.box((0, 10.8, 5), (2, 2, 2.4), .2)
-    m.box((0, 10.8, 13), (2, 2, 2.4), .2)
-    mag = m.box((0, -5.6, 14), (4, 16, 8), .25, .1, (1, 1), (0, -2.4))
-    mag['right'].rect(.12, .06, .88, .8).vents(5, .24, .16, .76, .7)
-    m.box((0, -3.4, 0), (3.4, 12, 5), .35, .12, (1, 1), (0, 1.6))['right'].vents(5, .2, .15, .8, .75)
-    m.box((0, 1.4, 6), (1.2, 1, 9), .2)
-    stock = m.box((0, 4.4, -17), (5, 9, 17), .3, .12, (.85, 1))
-    stock['right'].rect(.1, .14, .7, .86, .08).vents(3, .2, .35, .6, .65).path((.8, .1), (.8, .9))
-    m.box((0, 3, -26.5), (5.6, 13, 3), .3, .15)['right'].vents(4, .2, .15, .8, .85)
+    side = dict(both=True, panel=.8, least=12)
+    m.hull((2.6, 2, -10), (2.6, 9, -9), (3, 10.4, 6), (3, 1, 8), (2.4, 11, 24), (2, 3, 30), (0, 12.6, 4), (0, 0, 10), vents=(1, 0, 0), count=8, **side)
+    m.hull((2.2, 10.4, 16), (2.6, 8, 40), (2, 3, 26), (1.4, 4, 44), (0, 11.4, 34), (0, 9, 48), vents=(1, 0, 0), count=9, **side)
+    m.hull((1, 3.4, 22), (1.4, 2, 40), (0, -3, 38), (0, 1, 52), (.8, 4, 44), (0, 4, 50), **side)  # the bayonet
+    m.tube((0, 7.4, 42), (0, 7.4, 78), 1.3, n=14)
+    for z in (50, 54, 58):
+        m.tube((0, 7.4, z), (0, 7.4, z + 1.6), 2, n=12)
+    m.hull((1.6, 9.4, 68), (1.6, 5.4, 70), (2, 9.6, 80), (2, 5.2, 80), (1, 10.2, 86), (1, 4.6, 83), **side)
+    m.hull((1.7, 12, -2), (1.7, 16.4, 0), (1.2, 18, 9), (1.7, 13, 19), (1.2, 16, 18), **side)
+    m.tube((0, 14.6, 17), (0, 14.6, 21), 1.7, 2.1, n=14, bore=1.4)
+    m.hull((1.8, 2, 11), (1.8, 2, 20), (1.6, -15, 6), (1.6, -13, 0), (1.8, -7, 15), vents=(1, 0, 0), count=6, **side)
+    m.hull((1.6, 2, -3), (1.6, 2, 3), (1.4, -11, -6), (1.4, -12, -2), **side)
+    m.hull((2.2, 9, -8), (2.2, 3, -8), (2, 10.6, -26), (2, -3, -32), (1.6, 8, -36), (2, 2, -18), vents=(1, 0, 0), count=6, **side)
 
 
 def missiles(m):
@@ -295,12 +458,10 @@ def missiles(m):
         for y in (4.4, 12, 19.6):
             m.tube((x, y, 13), (x, y, 17), (0, 3.6), (.7, 3.6), (1, 3.2), n=18, bore=2.5)
             m.tube((x, y, 16.5), (x, y, 18.8), 1.7, .3, n=12)
-    lid = m.box((0, 27.5, 12), (27, 2.2, 14), .2, .2, rot=(-38, 0, 0))
-    lid['top'].rect(.08, .12, .92, .88).slats(3, .28, .12, .72, .88)
-    for x in (-9, 9):
-        m.tube((x, 24.6, 9), (x, 30, 14), .8, n=8)
+    m.hull((13, 26, 17), (14, 25, 4), (12, 30, 5), (0, 28, 21), (0, 32, 6), (12, 28, -8), (0, 30, -10), both=True, panel=1.2, vents=(0, 1, 0), count=7)
     for s in (1, -1):
-        m.box((s * 15.6, 11, -2), (4, 13, 17), .3, .2, (.8, .85))['right' if s > 0 else 'left'].rect(.12, .15, .88, .85, .1).vents(3, .25, .3, .6, .7).ring(.78, .5, 1.2)
+        with m.push(scale=(s, 1, 1)):
+            m.hull((14, 20, 12), (18, 14, 13), (14, 3, 11), (19, 15, -8), (15, 5, -11), (18, 21, -19), (15, 21, -17), panel=1.1, vents=(1, 0, .2), count=6)
     m.joint((0, -4, -3), 5, 16)
     m.box((0, -9, -4), (13, 7, 15), .3, .15, (.85, .85))['right'].rect(.12, .2, .88, .8).bolts(.2, .5)
     m.tube((0, 12, -14), (0, 12, -20), (0, 7), (.3, 6), (1, 4))
@@ -308,46 +469,41 @@ def missiles(m):
 
 def cannon(m):
     """A long back gun that points along +z."""
-    m.box((0, 0, 0), (8, 10, 22), .3, .1, (.8, .9))['right'].rect(.1, .15, .9, .85, .1).vents(4, .2, .3, .5, .7).ring(.72, .5, 1.6)
-    m.tube((0, 1, 10), (0, 1, 50), (0, 2.6), (.4, 2), (1, 1.8), n=14)
-    m.tube((0, 1, 48), (0, 1, 56), (0, 2.4), (.2, 3), (.8, 3), (1, 2.4), n=14, bore=1.4)
-    m.box((0, -2.6, 18), (4, 3, 18), .3)['right'].slats(5, .1, .2, .9, .8)
+    m.hull((4, 4, 12), (5, 0, 8), (3, -5, 10), (5, 5, -10), (3, -4, -12), (0, 8, -18), (0, 6, 16), both=True, vents=(1, 0, 0), count=6)
+    m.hull((2, 3.4, 8), (2.4, -2, 10), (1, 1.6, 40), (1, -1, 38), (0, 4.4, 30), both=True, vents=(1, 0, 0), count=8, panel=.7, least=12)
+    m.tube((0, .6, 32), (0, .6, 66), 1.2, n=12)
+    m.hull((1.8, 2.4, 58), (1.8, -1.4, 58), (2.4, 3, 68), (2.4, -2, 68), (1, 4, 75), (1, -2.6, 73), both=True, panel=.6, least=9)
 
 
-WIDE = (1.32, 1, 1.28)  # the whole mech is stockier than its parts are drawn
+def stand(m):
+    with m.push((0, 93, 0), scale=(1.2, 1, 1.2)):
+        hips(m)
+    for s, stride in ((1, 5), (-1, -6)):
+        with m.push((s * 13, 91, 0), (stride, s * 13, s * 10), (s * 1.28, .96, 1.24)):
+            leg(m)
 
 
 def frame(m):
-    with m.push(scale=WIDE):
-        with m.push((0, 90, 0)):
-            hips(m)
-        with m.push((0, 102, 0)):
-            core(m)
-        with m.push((0, 139, 2), (0, 8, 0), (.95, 1.15, .98)):
-            head(m)
-        for s in (1, -1):
-            with m.push((s * 11, 89, 0), (0, s * 8, s * 7), (s, .94, 1)):
-                leg(m)
-            with m.push((s * 21, 128, -1), (0, 0, s * 9), (s, 1, 1)):
-                arm(m)
-    for s in (1, -1):  # what holds the back weapons
-        m.tube((s * 14, 126, -20), (s * 38, 143, -22), 3.4, n=12)
-        m.joint((s * 39, 143, -22), 5.5, 9)
-    with m.push((48, 74, 20), (10, 0, 0), (1.15,) * 3):
+    stand(m)
+    with m.push((0, 107, 0), (4, 0, 0), (1.34, 1.04, 1.24)):
+        core(m)
+    with m.push((0, 143, 7), (5, 6, 0), (1.18,) * 3):
+        head(m)
+    for s in (1, -1):
+        with m.push((s * 28, 133, 0), (0, s * 5, s * 10), (s * 1.24, 1.02, 1.2)):
+            arm(m)
+    with m.push((51, 77, 26), (12, 0, 0), (1.2,) * 3):
         rifle(m)
-    with m.push((-42, 146, -18), (-6, 0, 0), (.9,) * 3):
+    for s in (1, -1):  # what holds the back weapons
+        m.tube((s * 14, 130, -20), (s * 40, 146, -26), 3, n=12)
+    with m.push((-46, 152, -26), (-8, 0, 0), (.72,) * 3):
         missiles(m)
-    with m.push((44, 151, -20), (-24, 0, 0), (1.3, 1.3, 1.05)):
+    with m.push((46, 152, -26), (-22, 0, 0), (1.3, 1.3, .85)):
         cannon(m)
 
 
 def legs(m):
-    with m.push(scale=WIDE):
-        with m.push((0, 96, 0)):
-            hips(m)
-        for s in (1, -1):
-            with m.push((s * 11, 95, 0), (0, s * 9, s * 7), (s, .94, 1)):
-                leg(m)
+    stand(m)
 
 
 # --- From solids to the lines that can be seen. ---
@@ -395,7 +551,7 @@ def draw(build, yaw, pitch, finest):
                 continue
             if (n0[2] > 1e-6) != (n1[2] > 1e-6):
                 edges.append((0, points[a], points[b]))
-            elif n0 @ n1 < (math.cos(math.radians(24))):
+            elif n0 @ n1 < (math.cos(math.radians(CREASE))):
                 edges.append((1, points[a], points[b]))
     for a, b in m.lines:
         edges.append((2, fit(view @ a), fit(view @ b)))
@@ -410,7 +566,10 @@ def draw(build, yaw, pitch, finest):
         t = np.linspace(0, 1, count)
         p = a + (b - a) * t[:, None]
         x, y = (np.clip((p[:, i] * DOTS).astype(int), 0, side - 1) for i in (0, 1))
-        shown = p[:, 2] + .5 >= (depth if weight == 2 else near)[y, x]
+        if weight == 2:  # on a surface: not behind one, and not hanging in the air past its edge
+            shown = np.abs(p[:, 2] - depth[y, x]) < max(1.2, .9 * size)
+        else:
+            shown = p[:, 2] + .5 >= near[y, x]
         start = None
         for i in range(count + 1):
             if i < count and shown[i]:
@@ -485,12 +644,12 @@ def straighten(line):
 
 
 FIGURES = [
-    ('FRAME', frame, -32, 10, 1.6),
-    ('HEAD', head, -34, 12, 1.2),
-    ('CORE', core, -34, 14, 1.2),
-    ('LEGS', legs, -34, 10, 1.4),
-    ('RIFLE', rifle, -68, 16, 1.0),
-    ('MISSILES', missiles, -36, 18, 1.2),
+    ('FRAME', frame, -30, 6, 1.6),
+    ('HEAD', head, -42, 8, 1.2),
+    ('CORE', core, -34, 10, 1.2),
+    ('LEGS', legs, -34, 8, 1.4),
+    ('RIFLE', rifle, -64, 14, 1.0),
+    ('MISSILES', missiles, -40, 14, 1.2),
 ]
 
 if __name__ == '__main__':
