@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Media;
 
-namespace BetterStartup
+namespace MissionStart
 {
     /// <summary>
     /// The sound of the animation, one part for each thing that moves. It takes its times from Scene, so the

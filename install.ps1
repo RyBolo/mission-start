@@ -1,11 +1,11 @@
-# Builds BetterStartup with the compiler that comes with Windows, then runs it at every sign-in.
+# Builds MissionStart with the compiler that comes with Windows, then runs it at every sign-in.
 # Needs no admin rights. Adds one folder and one shortcut, both removed by uninstall.cmd.
 param([switch]$Silent)
 $ErrorActionPreference = 'Stop'
 
-$folder = Join-Path $env:LOCALAPPDATA 'BetterStartup'
-$exe = Join-Path $folder 'BetterStartup.exe'
-$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'BetterStartup.lnk'
+$folder = Join-Path $env:LOCALAPPDATA 'MissionStart'
+$exe = Join-Path $folder 'MissionStart.exe'
+$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'MissionStart.lnk'
 
 $compiler = 'Framework64', 'Framework' |
     ForEach-Object { Join-Path $env:WINDIR "Microsoft.NET\$_\v4.0.30319\csc.exe" } |
@@ -27,6 +27,14 @@ $shortcut.TargetPath = $exe
 $shortcut.Arguments = $options
 $shortcut.WorkingDirectory = $folder
 $shortcut.Save()
+
+# It used to be called BetterStartup. Remove that copy, or both would play.
+$oldFolder = Join-Path $env:LOCALAPPDATA 'BetterStartup'
+$oldLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'BetterStartup.lnk'
+foreach ($path in $oldLink, (Join-Path $oldFolder 'BetterStartup.exe')) {
+    if (Test-Path $path) { Remove-Item $path }
+}
+if ((Test-Path $oldFolder) -and -not (Get-ChildItem $oldFolder -Force)) { Remove-Item $oldFolder }
 
 Write-Host 'Installed. It will play each time you sign in. Playing it once now.'
 $played = Start-Process $exe -ArgumentList $options -Wait -PassThru

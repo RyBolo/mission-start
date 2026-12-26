@@ -7,7 +7,7 @@ This is for anyone who wants to read or change the code.
 ```mermaid
 flowchart TD
     A[install.cmd] --> B[install.ps1]
-    B -->|builds src with the Windows compiler| C[BetterStartup.exe]
+    B -->|builds src with the Windows compiler| C[MissionStart.exe]
     B -->|adds a shortcut| D[Startup folder]
     E[You sign in] --> D
     D --> C
@@ -18,8 +18,8 @@ The installer makes two things on your PC:
 
 | What | Where |
 | --- | --- |
-| The program | `%LOCALAPPDATA%\BetterStartup\BetterStartup.exe` |
-| The shortcut | `BetterStartup.lnk` in your Startup folder |
+| The program | `%LOCALAPPDATA%\MissionStart\MissionStart.exe` |
+| The shortcut | `MissionStart.lnk` in your Startup folder |
 
 The shortcut passes the program one word: `sound` or `silent`.
 

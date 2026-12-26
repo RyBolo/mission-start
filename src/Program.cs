@@ -7,10 +7,10 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("BetterStartup")]
+[assembly: System.Reflection.AssemblyTitle("MissionStart")]
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 
-namespace BetterStartup
+namespace MissionStart
 {
     /// <summary>A window you can see but not touch: clicks and keys go to whatever is behind it.</summary>
     public class Overlay : Form
@@ -19,7 +19,7 @@ namespace BetterStartup
 
         protected Overlay(Rectangle place)
         {
-            Text = "BetterStartup";
+            Text = "MissionStart";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;

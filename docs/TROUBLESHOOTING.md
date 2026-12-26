@@ -24,8 +24,8 @@ it. Read what the warning says before you allow anything, and only install it fr
 
 1. Open the Windows **Settings** app, search for **Animation effects**, and make sure it is on. The
    program follows that switch.
-2. Open Task Manager, then **Startup apps**, and make sure **BetterStartup** is enabled.
-3. Press Windows + R, type `shell:startup` and press Enter. There should be a `BetterStartup` shortcut.
+2. Open Task Manager, then **Startup apps**, and make sure **MissionStart** is enabled.
+3. Press Windows + R, type `shell:startup` and press Enter. There should be a `MissionStart` shortcut.
    Double-click it to play it now.
 4. Run `install.cmd` again.
 
@@ -56,7 +56,7 @@ That word is part of the show. It does not check your connection.
 
 **It stays on the screen.**
 It should close itself after 10 seconds, whatever goes wrong. If it does not, press Ctrl + Shift + Esc,
-pick **BetterStartup** and click **End task**.
+pick **MissionStart** and click **End task**.
 
 ## Get the error message
 
@@ -64,7 +64,7 @@ If it closes at once or the installer says it did not play properly, open **Comm
 this:
 
 ```
-"%LOCALAPPDATA%\BetterStartup\BetterStartup.exe" 2> "%USERPROFILE%\Desktop\betterstartup-error.txt"
+"%LOCALAPPDATA%\MissionStart\MissionStart.exe" 2> "%USERPROFILE%\Desktop\mission-start-error.txt"
 ```
 
 It puts a text file on your desktop with the reason. The file is empty if nothing went wrong.
@@ -73,5 +73,5 @@ It puts a text file on your desktop with the reason. The file is empty if nothin
 
 If `uninstall.cmd` does not work, delete these two things:
 
-1. The `BetterStartup` shortcut. Press Windows + R and type `shell:startup` to find it.
-2. The folder `%LOCALAPPDATA%\BetterStartup`. Paste that into the File Explorer address bar.
+1. The `MissionStart` shortcut. Press Windows + R and type `shell:startup` to find it.
+2. The folder `%LOCALAPPDATA%\MissionStart`. Paste that into the File Explorer address bar.

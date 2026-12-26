@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace BetterStartup
+namespace MissionStart
 {
     /// <summary>What the big words say, by the hour on the PC's clock.</summary>
     public static class Title

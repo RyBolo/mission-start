@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 
-namespace BetterStartup
+namespace MissionStart
 {
     /// <summary>
     /// A line drawing of a part of a mech, pulled apart, from mechs.txt, which is built into the program.

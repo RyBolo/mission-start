@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
-namespace BetterStartup
+namespace MissionStart
 {
     /// <summary>
     /// Draws the see-through band across the middle of the screen at any moment:

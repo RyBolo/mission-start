@@ -1,4 +1,4 @@
-# betterstartup
+# mission-start
 
 **Sign in to Windows like you're launching a mech.**
 
@@ -78,10 +78,10 @@ Something not right? See [Fix a problem](docs/TROUBLESHOOTING.md). Curious about
 
 ## Pause or remove it
 
-To pause it, turn off **BetterStartup** in Task Manager, under **Startup apps**.
+To pause it, turn off **MissionStart** in Task Manager, under **Startup apps**.
 
-To remove it, double-click `uninstall.cmd`. If you no longer have that file, delete the `BetterStartup`
-shortcut in `shell:startup` and the folder `%LOCALAPPDATA%\BetterStartup`.
+To remove it, double-click `uninstall.cmd`. If you no longer have that file, delete the `MissionStart`
+shortcut in `shell:startup` and the folder `%LOCALAPPDATA%\MissionStart`.
 
 ## Credits
 
