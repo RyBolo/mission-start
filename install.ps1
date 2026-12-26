@@ -23,4 +23,5 @@ $shortcut.WorkingDirectory = $folder
 $shortcut.Save()
 
 Write-Host 'Installed. It will play each time you sign in. Playing it once now.'
-Start-Process $exe
+$played = Start-Process $exe -Wait -PassThru
+if ($played.ExitCode -ne 0) { Write-Warning "It did not play properly (code $($played.ExitCode)). Run uninstall.cmd to remove it." }
