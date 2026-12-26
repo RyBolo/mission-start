@@ -32,8 +32,14 @@ namespace BetterStartup
         /// <summary>How dark the desktop behind gets, from 0 to 1.</summary>
         public const double Dimming = 0.35;
 
-        /// <summary>How far the drawing and the status sit from the middle.</summary>
-        const float SideAt = 800;
+        // Where things sit, on a 1920 by 1080 screen: x from the middle, y from the top of the band.
+        // Uneven on purpose, so it reads as a cockpit and not a poster.
+        const float BandHeight = 610;
+        const float TitleX = 195, TitleY = 188, TitleWide = 1330;
+        const float MechX = -700, MechY = 52, MechSize = 2.2f;
+        const float ReportX = -462, ReportY = 322;
+        const float TipX = -330, TipY = 546;
+        const float StatusX = 705, StatusY = 392;
 
         public static readonly Color Navy = Color.FromArgb(4, 16, 36);
         static readonly Color Tint = Color.FromArgb(150, 10, 46, 92);
@@ -55,23 +61,23 @@ namespace BetterStartup
         {
             u = Math.Min(screenWidth / 1920f, screenHeight / 1080f);
             Width = screenWidth;
-            Height = (int)(336 * u);
+            Height = (int)(BandHeight * u);
 
             // The words never change, so they are drawn once and only faded after that.
             this.said = said;
             reportLength = said.Text.Length;
             tipLength = tipText.Length;
-            letters = Letters(words, 100 * u, 34 * u, Color.White, Width / 2f, 128 * u);
+            letters = Letters(words, 118 * u, 38 * u, Color.White, Width / 2f + TitleX * u, TitleY * u);
             const string Others = "AEHKNRXZ047<>/#";
             scramble = new Words[Others.Length];
-            for (int i = 0; i < scramble.Length; i++) scramble[i] = Draw(Others.Substring(i, 1), 100 * u, 0, Line, 0, 128 * u, false);
-            report = Draw(said.Text, 21 * u, 6 * u, said.IsWarning ? Amber : ReportBlue, Width / 2f, 220 * u, false);
-            tip = Draw(tipText, 21 * u, 5 * u, Bright, Width / 2f, 276 * u, false);
+            for (int i = 0; i < scramble.Length; i++) scramble[i] = Draw(Others.Substring(i, 1), 112 * u, 0, Line, 0, TitleY * u, false);
+            report = Draw(said.Text, 27 * u, 7 * u, said.IsWarning ? Amber : ReportBlue, Width / 2f + ReportX * u, ReportY * u, false, true);
+            tip = Draw(tipText, 27 * u, 6 * u, Bright, Width / 2f + TipX * u, TipY * u, false, true);
             this.schematic = schematic;
-            figure = Draw("FIG. " + schematic.Name, 14 * u, 4 * u, ReportBlue, Width / 2f - SideAt * u, 308 * u, false);
-            system = Draw("MAIN SYSTEM", 16 * u, 5 * u, ReportBlue, Width / 2f + SideAt * u, 122 * u, false);
-            starting = Draw("STARTING", 24 * u, 5 * u, ReportBlue, Width / 2f + SideAt * u, 201 * u, false);
-            online = Draw("ONLINE", 32 * u, 8 * u, Color.White, Width / 2f + SideAt * u, 201 * u, true);
+            figure = Draw("FIG. " + schematic.Name, 19 * u, 6 * u, ReportBlue, Width / 2f + (MechX - 205) * u, 560 * u, false, true);
+            system = Draw("MAIN SYSTEM", 21 * u, 7 * u, ReportBlue, Width / 2f + StatusX * u, StatusY * u, false);
+            starting = Draw("STARTING", 34 * u, 7 * u, ReportBlue, Width / 2f + StatusX * u, (StatusY + 88) * u, false);
+            online = Draw("ONLINE", 48 * u, 11 * u, Color.White, Width / 2f + StatusX * u, (StatusY + 88) * u, true);
         }
 
         /// <summary>How far the desktop is dimmed, from 0 to 1.</summary>
@@ -88,29 +94,34 @@ namespace BetterStartup
             g.Clear(Color.Transparent);
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            float middle = Width / 2f, line = Height / 2f;
+            float line = TitleY * u; // it opens from where the title will be
             double split = Snap(Part(t, SplitAt, SplitFor)), shut = Snap(Part(t, ShutAt, ShutFor)), gone = Ease(Part(t, TipOutAt, TipOutFor));
 
             // The band opens from the middle line, and at the end shuts onto the tip.
+            // At the end everything gathers around the tip, which is not in the middle.
+            float middle = Between(Width / 2f, tip.Place.X + tip.Place.Width / 2f, shut);
+            float around = tip.Place.Width / 2f + 220 * u;
             float tipTop = tip.Place.Y - 4 * u, tipBottom = tip.Place.Bottom + 4 * u;
             float top = Between(Between(line, 8 * u, split), tipTop, shut);
             float bottom = Between(Between(line, Height - 8 * u, split), tipBottom, shut);
             Color tint = Color.FromArgb((int)(Tint.A + 55 * shut), Tint);
             if (bottom - top > 1)
-                FillAcross(g, Fade(tint, split * (1 - gone)), Width * 0.22f * (float)shut, top, Width * (1 - 0.44f * (float)shut), bottom - top, 0.1f + 0.2f * (float)shut);
+                FillAcross(g, Fade(tint, split * (1 - gone)), middle - Between(Width / 2f, around, shut), top, 2 * Between(Width / 2f, around, shut), bottom - top, 0.1f + 0.15f * (float)shut);
 
             // The lines: a dot, then a streak, then the two edges.
             double shoot = Snap(Part(t, ShootAt, ShootFor)), leave = Part(t, TipOutAt, 0.24);
-            float reach = Between(4 * u, 940 * u, shoot) * (1 - 0.45f * (float)shut) * (float)(1 - leave * leave * leave);
+            float reach = Between(Between(4 * u, 940 * u, shoot), around, shut) * (float)(1 - leave * leave * leave);
             double thick = 1 + 3 * (1 - Part(t, ShootAt, 0.34));
             if (reach >= 1)
             {
                 float bar = Between(reach, 100 * u, Snap(Part(t, SplitAt - 0.04, 0.3))) * (float)(1 - 0.4 * shut) * (float)(1 - leave);
                 foreach (float y in new[] { top, bottom })
                 {
+                    // The bright bars slide apart: one ends up left of the middle, one right.
+                    float barAt = middle + (y == top ? -330 : 420) * u * (float)(split * (1 - shut));
                     FillAcross(g, Line, middle - reach, y - (float)thick * u, reach * 2, 2 * (float)thick * u, 0.3f);
                     if (bar >= 1)
-                        using (Brush brush = new SolidBrush(Bright)) g.FillRectangle(brush, middle - bar, y - 2.5f * u, bar * 2, 5 * u);
+                        using (Brush brush = new SolidBrush(Bright)) g.FillRectangle(brush, barAt - bar, y - 2.5f * u, bar * 2, 5 * u);
                 }
             }
 
@@ -120,16 +131,16 @@ namespace BetterStartup
             double frame = Snap(Part(t, FrameAt, FrameFor));
             if (frame > 0 && shown > 0)
             {
-                float away = (float)(630 + 130 * (1 - frame)) * u;
-                using (Pen pen = new Pen(Fade(Line, frame * shown), 2 * u))
-                    for (int x = -1; x <= 1; x += 2)
-                    {
-                        Corner(g, pen, middle + x * away, 26 * u, -x * 22 * u, 12 * u);
-                        Corner(g, pen, middle + x * away, Height - 26 * u, -x * 22 * u, -12 * u);
-                    }
-                float half = 400 * u * (float)frame;
-                using (Brush brush = new SolidBrush(Fade(Line, shown * 0.35)))
-                    g.FillRectangle(brush, middle - half, 192 * u, half * 2, Math.Max(1, u));
+                float away = (float)(130 * (1 - frame)) * u, center = Width / 2f;
+                using (Pen pen = new Pen(Fade(Line, frame * shown), 2.5f * u))
+                {
+                    Corner(g, pen, center - 520 * u - away, 84 * u, 34 * u, 18 * u);
+                    Corner(g, pen, center + 912 * u + away, 46 * u, -52 * u, 26 * u);
+                    Corner(g, pen, center - 420 * u - away, 566 * u, 24 * u, -14 * u);
+                    Corner(g, pen, center + 912 * u + away, 566 * u, -34 * u, -18 * u);
+                }
+                using (Brush brush = new SolidBrush(Fade(Line, shown * 0.4)))
+                    g.FillRectangle(brush, center + ReportX * u, 282 * u, 1010 * u * (float)frame, Math.Max(1, 1.5f * u));
             }
 
             Type(g, report, reportLength, Part(t, ReportAt, ReportFor), Flicker(t, 3), said.IsWarning ? Amber : ReportBlue);
@@ -148,7 +159,7 @@ namespace BetterStartup
             {
                 if (letters[i] == null) continue; // a space
                 float center = letters[i].Place.X + letters[i].Place.Width / 2f;
-                float shift = (center - Width / 2f) * spread;
+                float shift = (center - Width / 2f - TitleX * u) * spread;
                 if (t >= LockAt + i * LockEach)
                 {
                     Paste(g, letters[i], Flicker(t, 11 + i), shift);
@@ -161,8 +172,8 @@ namespace BetterStartup
             double flash = t < FlashAt ? 0 : 1 - Ease(Part(t, FlashAt, FlashFor));
             if (flash > 0)
             {
-                FillAcross(g, Fade(Color.FromArgb(120, 150, 215, 255), flash), Width * 0.08f, 78 * u, Width * 0.84f, 100 * u, 0.35f);
-                FillAcross(g, Fade(Color.White, flash), Width * 0.1f, 127 * u, Width * 0.8f, 2 * u, 0.4f);
+                FillAcross(g, Fade(Color.FromArgb(120, 150, 215, 255), flash), Width / 2f + (TitleX - 760) * u, (TitleY - 66) * u, 1520 * u, 132 * u, 0.35f);
+                FillAcross(g, Fade(Color.White, flash), Width / 2f + (TitleX - 760) * u, (TitleY - 1) * u, 1520 * u, 2.5f * u, 0.4f);
             }
         }
 
@@ -198,15 +209,15 @@ namespace BetterStartup
         void DrawSchematic(Graphics g, double traced, double shown)
         {
             if (traced <= 0 || shown <= 0) return;
-            float x = Width / 2f - SideAt * u, y = 34 * u, size = 1.25f * u;
+            float x = Width / 2f + MechX * u, y = MechY * u, size = MechSize * u, half = 107 * size;
             using (Pen faint = new Pen(Fade(Line, shown * 0.25), Math.Max(1, u)))
-            using (Pen fine = new Pen(Fade(Line, shown * 0.45), Math.Max(0.7f, 0.7f * u)))
-            using (Pen edge = new Pen(Fade(Line, shown * 0.8), Math.Max(0.8f, 0.8f * u)))
-            using (Pen main = new Pen(Fade(Bright, shown), 1.4f * u))
+            using (Pen fine = new Pen(Fade(Line, shown * 0.45), Math.Max(0.8f, 0.9f * u)))
+            using (Pen edge = new Pen(Fade(Line, shown * 0.8), Math.Max(0.9f, 1.1f * u)))
+            using (Pen main = new Pen(Fade(Bright, shown), 1.9f * u))
             {
                 faint.DashPattern = new[] { 8f, 5f };
-                g.DrawLine(faint, x, y - 10 * u, x, y + 258 * u);
-                g.DrawLine(faint, x - 134 * u, y + 125 * u, x + 134 * u, y + 125 * u);
+                g.DrawLine(faint, x, y - 12 * u, x, y + 208 * size);
+                g.DrawLine(faint, x - half, y + 100 * size, x + half, y + 100 * size);
                 main.LineJoin = edge.LineJoin = fine.LineJoin = LineJoin.Round;
                 Pen[] pens = { main, edge, fine };
                 float scan = (float)traced * 212;
@@ -223,9 +234,9 @@ namespace BetterStartup
                 if (traced < 1)
                 {
                     float at = y + scan * size;
-                    using (LinearGradientBrush trail = new LinearGradientBrush(new RectangleF(x - 134 * u, at - 41 * u, 268 * u, 42 * u), Color.FromArgb(0, Line), Color.FromArgb(70, Line), 90f))
-                        g.FillRectangle(trail, x - 134 * u, at - 40 * u, 268 * u, 40 * u);
-                    FillAcross(g, Color.White, x - 140 * u, at - 1.2f * u, 280 * u, 2.4f * u, 0.15f);
+                    using (LinearGradientBrush trail = new LinearGradientBrush(new RectangleF(x - half, at - 71 * u, half * 2, 72 * u), Color.FromArgb(0, Line), Color.FromArgb(70, Line), 90f))
+                        g.FillRectangle(trail, x - half, at - 70 * u, half * 2, 70 * u);
+                    FillAcross(g, Color.White, x - half * 1.05f, at - 1.5f * u, half * 2.1f, 3 * u, 0.15f);
                 }
             }
             Type(g, figure, 12, traced * 2, shown, Line);
@@ -241,7 +252,7 @@ namespace BetterStartup
             bool isDark = isUp && since < 0.24 && (int)(since / 0.06) % 2 == 1;
             double flash = isUp ? 1 - Ease(since / 0.3) : 0;
             double filled = Part(t, GaugeAt + 0.1, OnlineAt - GaugeAt - 0.14);
-            float x = Width / 2f + SideAt * u, wide = 200 * u;
+            float x = Width / 2f + StatusX * u, wide = 300 * u;
             const int Cells = 10;
 
             Type(g, system, 11, Part(t, GaugeAt, 0.16), shown * 0.7, Line);
@@ -250,11 +261,11 @@ namespace BetterStartup
                 bool isLit = filled * Cells >= i + 1;
                 Color color = isLit ? (isUp ? Bright : Line) : Fade(Line, 0.2);
                 using (Brush brush = new SolidBrush(Fade(color, shown)))
-                    g.FillRectangle(brush, x - wide / 2 + i * wide / Cells, 150 * u, wide / Cells - 5 * u, 10 * u);
+                    g.FillRectangle(brush, x - wide / 2 + i * wide / Cells, (StatusY + 28) * u, wide / Cells - 7 * u, 14 * u);
             }
             if (flash > 0 && !isDark)
                 using (Brush brush = new SolidBrush(Fade(Color.White, shown * flash * 0.6)))
-                    g.FillRectangle(brush, x - wide / 2 - 5 * u, 176 * u, wide + 5 * u, 50 * u);
+                    g.FillRectangle(brush, x - wide / 2 - 7 * u, (StatusY + 54) * u, wide + 7 * u, 70 * u);
             if (!isUp) Type(g, starting, 8, Part(t, GaugeAt + 0.1, 0.16), shown * 0.7, Line);
             else if (!isDark) Paste(g, online, shown);
         }
@@ -281,7 +292,7 @@ namespace BetterStartup
                             total += wide + gap;
                         }
                     total -= gap;
-                    float fit = 1190 * u / total;
+                    float fit = TitleWide * u / total;
                     if (fit >= 1) break;
                     size *= fit;
                     gap *= fit;
@@ -293,8 +304,8 @@ namespace BetterStartup
             return made;
         }
 
-        /// <summary>Spaced-out words around a point, on a transparent ground.</summary>
-        Words Draw(string text, float size, float gap, Color color, float centerX, float centerY, bool hasGlow)
+        /// <summary>Spaced-out words around a point, or starting at it, on a transparent ground.</summary>
+        Words Draw(string text, float size, float gap, Color color, float x0, float centerY, bool hasGlow, bool isFromLeft = false)
         {
             using (Bitmap one = new Bitmap(1, 1))
             using (Graphics measure = Graphics.FromImage(one))
@@ -314,9 +325,9 @@ namespace BetterStartup
                 RectangleF box = path.GetBounds();
                 using (Matrix move = new Matrix())
                 {
-                    // Too long to sit between the corner marks: shrink to fit.
+                    // Too long for its place: shrink to fit.
                     float fit = Math.Min(1, 1190 * u / box.Width);
-                    move.Translate(centerX, centerY);
+                    move.Translate(isFromLeft ? x0 + box.Width * fit / 2 : x0, centerY);
                     move.Scale(fit, fit);
                     move.Translate(-box.X - box.Width / 2, -box.Y - box.Height / 2);
                     path.Transform(move);
