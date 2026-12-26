@@ -14,7 +14,7 @@ The title depends on the time:
 | 6pm to 10pm | `COMBAT READY` |
 | 10pm to 5am | `NIGHT OPERATION` |
 
-One short, quiet sound plays with it. You can say no to the sound when you install.
+Quiet sounds play in time with it: a sweep, clicks, a thump and two beeps. You can say no to the sound when you install.
 
 On the left, a mech or one of its parts is drawn line by line, picked at random from six
 original designs. Each was modelled in 3D, then turned into a line drawing. On the right, the status goes from `STARTING` to `ONLINE`. That is part of the

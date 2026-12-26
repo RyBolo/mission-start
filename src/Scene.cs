@@ -12,20 +12,21 @@ namespace BetterStartup
     public sealed class Scene : IDisposable
     {
         // All times are in seconds. Each part starts as the one before it lands.
-        const double ShootAt = 0.06, ShootFor = 0.22;    // a dot shoots out into a line
-        const double SplitAt = 0.24, SplitFor = 0.24;    // the line splits and the band opens
-        const double TitleAt = 0.36, TitleFor = 0.46;    // the letters slide together
-        const double LockAt = 0.50, LockEach = 0.026;    // and lock from left to right
-        const double FlashAt = 0.84, FlashFor = 0.26;
-        const double FrameAt = 0.74, FrameFor = 0.18;    // corner marks and the rule
-        const double TraceAt = 0.44, TraceFor = 0.80;    // the scan line draws the mech
-        const double GaugeAt = 0.55, OnlineAt = 1.34;
-        const double ReportAt = 0.80, ReportFor = 0.26;
-        const double TipAt = 0.90, TipFor = 0.30;
-        const double StillAt = 1.66;
-        const double LeaveAt = 2.20, LeaveFor = 0.32;    // everything but the tip flickers out
-        const double ShutAt = 2.48, ShutFor = 0.24;      // the lines snap shut around the tip
-        const double TipOutAt = 3.05, TipOutFor = 0.40;
+        // Sound uses these too.
+        internal const double ShootAt = 0.06, ShootFor = 0.22;    // a dot shoots out into a line
+        internal const double SplitAt = 0.24, SplitFor = 0.24;    // the line splits and the band opens
+        internal const double TitleAt = 0.36, TitleFor = 0.46;    // the letters slide together
+        internal const double LockAt = 0.50, LockEach = 0.026;    // and lock from left to right
+        internal const double FlashAt = 0.84, FlashFor = 0.26;
+        internal const double FrameAt = 0.74, FrameFor = 0.18;    // corner marks and the rule
+        internal const double TraceAt = 0.44, TraceFor = 0.80;    // the scan line draws the mech
+        internal const double GaugeAt = 0.55, OnlineAt = 1.34;
+        internal const double ReportAt = 0.80, ReportFor = 0.26;
+        internal const double TipAt = 0.90, TipFor = 0.30;
+        internal const double StillAt = 1.66;
+        internal const double LeaveAt = 2.20, LeaveFor = 0.32;    // everything but the tip flickers out
+        internal const double ShutAt = 2.48, ShutFor = 0.24;      // the lines snap shut around the tip
+        internal const double TipOutAt = 3.05, TipOutFor = 0.40;
 
         public const double Length = TipOutAt + TipOutFor;
 

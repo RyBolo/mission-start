@@ -149,13 +149,14 @@ namespace BetterStartup
                     SetProcessDPIAware();
                     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                     Rectangle screen = Screen.PrimaryScreen.Bounds;
-                    using (Scene scene = new Scene(screen.Width, screen.Height, Title.At(DateTime.Now.Hour), Report.Read(),
+                    string title = Title.At(DateTime.Now.Hour);
+                    using (Scene scene = new Scene(screen.Width, screen.Height, title, Report.Read(),
                         Tip.Pick(), Schematic.Pick()))
                     using (Band band = new Band(screen, scene))
                     {
                         band.dimmer.Show();
                         bool isSilent = Array.IndexOf(options, "silent") >= 0;
-                        using (isSilent ? null : Sound.Play()) Application.Run(band);
+                        using (isSilent ? null : Sound.Play(title)) Application.Run(band);
                     }
                 }
                 catch (Exception problem)
