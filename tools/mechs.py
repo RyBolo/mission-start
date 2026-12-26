@@ -328,7 +328,7 @@ class Model:
                 self.guides.append((p, q, 2))
 
     def tag(self, at, dx, dy):
-        """The next number, in a circle this far from the piece it names."""
+        """The next number, in a square this far from the piece it names."""
         self.tags.append((self.place([at])[0], dx, dy))
 
     def piston(self, a, b, r=1):
@@ -651,17 +651,16 @@ DIGITS = {
 
 
 def balloon(at, dx, dy, number):
-    """A numbered circle and the line from it to its piece."""
-    r = 6.2
+    """A numbered square and the line from it to its piece."""
+    r = 4.8
     middle = np.clip(at + (dx, dy), 4 + r, 204 - r)
-    reach = np.linalg.norm(middle - at)
-    edge = middle + (at - middle) * r / reach
+    edge = middle + (at - middle) * r / np.abs(middle - at).max()
     digit = np.array(DIGITS[str(number)], float)
     digit = middle + (digit - (digit.min(0) + digit.max(0)) / 2)
-    circle = [middle + r * np.array((math.cos(i * math.pi / 10), math.sin(i * math.pi / 10))) for i in range(21)]
+    square = [middle + r * np.array(p) for p in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]
     dot = [at + .9 * np.array((math.cos(i * math.pi / 3), math.sin(i * math.pi / 3))) for i in range(7)]
     tenths = lambda points: [tuple(int(round(v * 10)) for v in p) for p in points]
-    return [(1, tenths(circle)), (1, tenths([at, edge])), (0, tenths(dot)), (0, tenths(digit))]
+    return [(1, tenths(square)), (2, tenths([at, edge])), (1, tenths(dot)), (1, tenths(digit))]
 
 
 def shade(depth, a, b, c):

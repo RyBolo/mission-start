@@ -17,7 +17,7 @@ namespace BetterStartup
         internal const double SplitAt = 0.24, SplitFor = 0.24;    // the line splits and the band opens
         internal const double TitleAt = 0.36, TitleFor = 0.46;    // the letters slide together
         internal const double LockAt = 0.50, LockEach = 0.026;    // and lock from left to right
-        internal const double FlashAt = 0.84, FlashFor = 0.26;
+        internal const double FlashAt = 0.84, FlashFor = 0.26;  // the title hits and glitches sideways
         internal const double FrameAt = 0.74, FrameFor = 0.18;    // corner marks and the rule
         internal const double TraceAt = 0.44, TraceFor = 0.80;    // the scan line draws the mech
         internal const double GaugeAt = 0.55, OnlineAt = 1.34;
@@ -31,29 +31,30 @@ namespace BetterStartup
         public const double Length = TipOutAt + TipOutFor;
 
         /// <summary>How dark the desktop behind gets, from 0 to 1.</summary>
-        public const double Dimming = 0.35;
+        public const double Dimming = 0.45;
 
         // Where things sit, on a 1920 by 1080 screen: x from the middle, y from the top of the band.
         // Uneven on purpose, so it reads as a cockpit and not a poster.
         const float BandHeight = 610;
-        const float TitleX = 195, TitleY = 188, TitleWide = 1330;
+        const float TitleX = -462, TitleY = 178, TitleWide = 1330;
         const float MechX = -700, MechY = 52, MechSize = 2.2f;
         const float ReportX = -462, ReportY = 322;
         const float TipX = -330, TipY = 546;
         const float StatusX = 705, StatusY = 392;
 
-        public static readonly Color Navy = Color.FromArgb(4, 16, 36);
-        static readonly Color Tint = Color.FromArgb(150, 10, 46, 92);
-        static readonly Color Line = Color.FromArgb(143, 211, 255);
-        static readonly Color Bright = Color.FromArgb(223, 243, 255);
-        static readonly Color Glow = Color.FromArgb(26, 70, 165, 255);
-        static readonly Color ReportBlue = Color.FromArgb(169, 220, 255);
+        public static readonly Color Night = Color.FromArgb(4, 5, 7);
+        static readonly Color Tint = Color.FromArgb(200, 11, 13, 16);
+        static readonly Color Line = Color.FromArgb(150, 162, 172);
+        static readonly Color Bright = Color.FromArgb(236, 241, 245);
+        static readonly Color Signal = Color.FromArgb(255, 74, 28); // only for the flash, the scan line and ONLINE
+        static readonly Color ReportGrey = Color.FromArgb(182, 192, 200);
         static readonly Color Amber = Color.FromArgb(255, 190, 80);
 
         public readonly int Width, Height;
         readonly float u; // one pixel on a 1920 by 1080 screen
         readonly Words report, tip, figure, system, starting, online;
         readonly Words[] letters, scramble;
+        readonly float titleLeft, titleRight;
         readonly int reportLength, tipLength;
         readonly Report said;
         readonly Schematic schematic;
@@ -68,17 +69,18 @@ namespace BetterStartup
             this.said = said;
             reportLength = said.Text.Length;
             tipLength = tipText.Length;
-            letters = Letters(words, 118 * u, 38 * u, Color.White, Width / 2f + TitleX * u, TitleY * u);
+            titleLeft = Width / 2f + TitleX * u;
+            letters = Letters(words, 210 * u, 9 * u, Color.White, titleLeft, TitleY * u, out titleRight);
             const string Others = "AEHKNRXZ047<>/#";
             scramble = new Words[Others.Length];
-            for (int i = 0; i < scramble.Length; i++) scramble[i] = Draw(Others.Substring(i, 1), 112 * u, 0, Line, 0, TitleY * u, false);
-            report = Draw(said.Text, 27 * u, 7 * u, said.IsWarning ? Amber : ReportBlue, Width / 2f + ReportX * u, ReportY * u, false, true);
+            for (int i = 0; i < scramble.Length; i++) scramble[i] = Draw(Others.Substring(i, 1), 210 * u, 0, Line, 0, TitleY * u, true);
+            report = Draw(said.Text, 27 * u, 7 * u, said.IsWarning ? Amber : ReportGrey, Width / 2f + ReportX * u, ReportY * u, false, true);
             tip = Draw(tipText, 27 * u, 6 * u, Bright, Width / 2f + TipX * u, TipY * u, false, true);
             this.schematic = schematic;
-            figure = Draw("FIG. " + schematic.Name, 19 * u, 6 * u, ReportBlue, Width / 2f + (MechX - 205) * u, 560 * u, false, true);
-            system = Draw("MAIN SYSTEM", 21 * u, 7 * u, ReportBlue, Width / 2f + StatusX * u, StatusY * u, false);
-            starting = Draw("STARTING", 34 * u, 7 * u, ReportBlue, Width / 2f + StatusX * u, (StatusY + 88) * u, false);
-            online = Draw("ONLINE", 48 * u, 11 * u, Color.White, Width / 2f + StatusX * u, (StatusY + 88) * u, true);
+            figure = Draw("FIG. " + schematic.Name, 19 * u, 6 * u, ReportGrey, Width / 2f + (MechX - 205) * u, 560 * u, false, true);
+            system = Draw("MAIN SYSTEM", 21 * u, 7 * u, ReportGrey, Width / 2f + StatusX * u, StatusY * u, false);
+            starting = Draw("STARTING", 34 * u, 7 * u, ReportGrey, Width / 2f + StatusX * u, (StatusY + 88) * u, false);
+            online = Draw("ONLINE", 66 * u, 9 * u, Night, Width / 2f + StatusX * u, (StatusY + 88) * u, true);
         }
 
         /// <summary>How far the desktop is dimmed, from 0 to 1.</summary>
@@ -107,7 +109,7 @@ namespace BetterStartup
             float bottom = Between(Between(line, Height - 8 * u, split), tipBottom, shut);
             Color tint = Color.FromArgb((int)(Tint.A + 55 * shut), Tint);
             if (bottom - top > 1)
-                FillAcross(g, Fade(tint, split * (1 - gone)), middle - Between(Width / 2f, around, shut), top, 2 * Between(Width / 2f, around, shut), bottom - top, 0.1f + 0.15f * (float)shut);
+                FillAcross(g, Fade(tint, split * (1 - gone)), middle - Between(Width / 2f, around, shut), top, 2 * Between(Width / 2f, around, shut), bottom - top, 0.05f + 0.15f * (float)shut);
 
             // The lines: a dot, then a streak, then the two edges.
             double shoot = Snap(Part(t, ShootAt, ShootFor)), leave = Part(t, TipOutAt, 0.24);
@@ -135,32 +137,47 @@ namespace BetterStartup
                 float away = (float)(130 * (1 - frame)) * u, center = Width / 2f;
                 using (Pen pen = new Pen(Fade(Line, frame * shown), 2.5f * u))
                 {
-                    Corner(g, pen, center - 520 * u - away, 84 * u, 34 * u, 18 * u);
-                    Corner(g, pen, center + 912 * u + away, 46 * u, -52 * u, 26 * u);
-                    Corner(g, pen, center - 420 * u - away, 566 * u, 24 * u, -14 * u);
-                    Corner(g, pen, center + 912 * u + away, 566 * u, -34 * u, -18 * u);
+                    Corner(g, pen, center - 500 * u - away, 50 * u, 60 * u, 40 * u);
+                    Corner(g, pen, center + 912 * u + away, 46 * u, -110 * u, 60 * u);
+                    Corner(g, pen, center - 420 * u - away, 578 * u, 44 * u, -30 * u);
+                    Corner(g, pen, center + 912 * u + away, 566 * u, -70 * u, -44 * u);
                 }
                 using (Brush brush = new SolidBrush(Fade(Line, shown * 0.4)))
                     g.FillRectangle(brush, center + ReportX * u, 282 * u, 1010 * u * (float)frame, Math.Max(1, 1.5f * u));
+                // Tick marks along the rule, every fifth one longer.
+                using (Brush brush = new SolidBrush(Fade(Line, shown * 0.7)))
+                    for (int i = 0; i <= (int)(50 * frame); i++)
+                        g.FillRectangle(brush, center + (ReportX + i * 20.2f) * u, 282 * u, Math.Max(1, 1.5f * u), (i % 5 == 0 ? 12 : 6) * u);
             }
 
-            Type(g, report, reportLength, Part(t, ReportAt, ReportFor), Flicker(t, 3), said.IsWarning ? Amber : ReportBlue);
+            Type(g, report, reportLength, Part(t, ReportAt, ReportFor), Flicker(t, 3), said.IsWarning ? Amber : ReportGrey);
             DrawSchematic(g, Part(t, TraceAt, TraceFor), Flicker(t, 5));
             DrawStatus(g, t, Flicker(t, 7));
             Type(g, tip, tipLength, Part(t, TipAt, TipFor), 1 - gone, Bright);
         }
 
-        /// <summary>The letters rush in from wide apart, each flickering through others until it locks.</summary>
+        /// <summary>The letters rush in from wide apart, each flickering through others until it locks. Then the title hits.</summary>
         void DrawTitle(Graphics g, double t)
         {
             if (t < TitleAt) return;
             float spread = (float)(0.55 * (1 - Snap(Part(t, TitleAt, TitleFor))));
             double seen = Ease(Part(t, TitleAt, 0.12));
+
+            double flash = t < FlashAt ? 0 : 1 - Ease(Part(t, FlashAt, FlashFor));
+            if (flash > 0)
+                using (Brush brush = new SolidBrush(Fade(Signal, flash * 0.9)))
+                    g.FillRectangle(brush, titleLeft - 14 * u, (TitleY - 84) * u, titleRight - titleLeft + 28 * u, 168 * u);
+            if (t >= FlashAt && t < FlashAt + 0.18)
+            {
+                Glitch(g, t);
+                return;
+            }
+
             for (int i = 0; i < letters.Length; i++)
             {
                 if (letters[i] == null) continue; // a space
                 float center = letters[i].Place.X + letters[i].Place.Width / 2f;
-                float shift = (center - Width / 2f - TitleX * u) * spread;
+                float shift = (center - (titleLeft + titleRight) / 2) * spread;
                 if (t >= LockAt + i * LockEach)
                 {
                     Paste(g, letters[i], Flicker(t, 11 + i), shift);
@@ -169,12 +186,22 @@ namespace BetterStartup
                 Words other = scramble[(int)(Scatter(i, (int)(t * 26)) * scramble.Length)];
                 Paste(g, other, seen * 0.65, center + shift);
             }
+        }
 
-            double flash = t < FlashAt ? 0 : 1 - Ease(Part(t, FlashAt, FlashFor));
-            if (flash > 0)
+        /// <summary>The title cut into strips that jump sideways, less each time, until they line up.</summary>
+        void Glitch(Graphics g, double t)
+        {
+            const int Strips = 6;
+            const float Tall = 176;
+            int beat = (int)((t - FlashAt) / 0.045);
+            float reach = 90 * u * (float)(1 - (t - FlashAt) / 0.18);
+            for (int strip = 0; strip < Strips; strip++)
             {
-                FillAcross(g, Fade(Color.FromArgb(120, 150, 215, 255), flash), Width / 2f + (TitleX - 760) * u, (TitleY - 66) * u, 1520 * u, 132 * u, 0.35f);
-                FillAcross(g, Fade(Color.White, flash), Width / 2f + (TitleX - 760) * u, (TitleY - 1) * u, 1520 * u, 2.5f * u, 0.4f);
+                float shift = (float)(Scatter(strip, beat + 1) * 2 - 1) * reach;
+                GraphicsState before = g.Save();
+                g.SetClip(new RectangleF(0, (TitleY - Tall / 2 + strip * Tall / Strips) * u, Width, Tall / Strips * u), CombineMode.Intersect);
+                foreach (Words letter in letters) if (letter != null) Paste(g, letter, 1, shift);
+                g.Restore(before);
             }
         }
 
@@ -212,14 +239,14 @@ namespace BetterStartup
             if (traced <= 0 || shown <= 0) return;
             float x = Width / 2f + MechX * u, y = MechY * u, size = MechSize * u, half = 107 * size;
             using (Pen faint = new Pen(Fade(Line, shown * 0.25), Math.Max(1, u)))
-            using (Pen fine = new Pen(Fade(Line, shown * 0.45), Math.Max(0.8f, 0.9f * u)))
-            using (Pen edge = new Pen(Fade(Line, shown * 0.8), Math.Max(0.9f, 1.1f * u)))
-            using (Pen main = new Pen(Fade(Bright, shown), 1.9f * u))
+            using (Pen fine = new Pen(Fade(Line, shown * 0.5), Math.Max(0.7f, 0.8f * u)))
+            using (Pen edge = new Pen(Fade(Line, shown * 0.9), Math.Max(0.8f, 1.1f * u)))
+            using (Pen main = new Pen(Fade(Bright, shown), 2.5f * u))
             {
                 faint.DashPattern = new[] { 8f, 5f };
                 g.DrawLine(faint, x, y - 12 * u, x, y + 208 * size);
                 g.DrawLine(faint, x - half, y + 100 * size, x + half, y + 100 * size);
-                main.LineJoin = edge.LineJoin = fine.LineJoin = LineJoin.Round;
+                main.LineJoin = edge.LineJoin = fine.LineJoin = LineJoin.Bevel;
                 Pen[] pens = { main, edge, fine };
                 float scan = (float)traced * 212;
                 foreach (Schematic.Stroke stroke in schematic.Strokes)
@@ -235,9 +262,9 @@ namespace BetterStartup
                 if (traced < 1)
                 {
                     float at = y + scan * size;
-                    using (LinearGradientBrush trail = new LinearGradientBrush(new RectangleF(x - half, at - 71 * u, half * 2, 72 * u), Color.FromArgb(0, Line), Color.FromArgb(70, Line), 90f))
+                    using (LinearGradientBrush trail = new LinearGradientBrush(new RectangleF(x - half, at - 71 * u, half * 2, 72 * u), Color.FromArgb(0, Signal), Color.FromArgb(80, Signal), 90f))
                         g.FillRectangle(trail, x - half, at - 70 * u, half * 2, 70 * u);
-                    FillAcross(g, Color.White, x - half * 1.05f, at - 1.5f * u, half * 2.1f, 3 * u, 0.15f);
+                    FillAcross(g, Signal, x - half * 1.05f, at - 1.5f * u, half * 2.1f, 3 * u, 0.15f);
                 }
             }
             Type(g, figure, 12, traced * 2, shown, Line);
@@ -254,7 +281,7 @@ namespace BetterStartup
             double flash = isUp ? 1 - Ease(since / 0.3) : 0;
             double filled = Part(t, GaugeAt + 0.1, OnlineAt - GaugeAt - 0.14);
             float x = Width / 2f + StatusX * u, wide = 300 * u;
-            const int Cells = 10;
+            const int Cells = 30;
 
             Type(g, system, 11, Part(t, GaugeAt, 0.16), shown * 0.7, Line);
             for (int i = 0; i < Cells; i++)
@@ -262,30 +289,36 @@ namespace BetterStartup
                 bool isLit = filled * Cells >= i + 1;
                 Color color = isLit ? (isUp ? Bright : Line) : Fade(Line, 0.2);
                 using (Brush brush = new SolidBrush(Fade(color, shown)))
-                    g.FillRectangle(brush, x - wide / 2 + i * wide / Cells, (StatusY + 28) * u, wide / Cells - 7 * u, 14 * u);
+                    g.FillRectangle(brush, x - wide / 2 + i * wide / Cells, (StatusY + 28) * u, wide / Cells - 4 * u, 14 * u);
             }
-            if (flash > 0 && !isDark)
-                using (Brush brush = new SolidBrush(Fade(Color.White, shown * flash * 0.6)))
-                    g.FillRectangle(brush, x - wide / 2 - 7 * u, (StatusY + 54) * u, wide + 7 * u, 70 * u);
+            if (isUp && !isDark)
+            {
+                // ONLINE sits on a solid plate with two corners cut off.
+                float left = x - wide / 2, right = x + wide / 2 - 4 * u, top = (StatusY + 54) * u, bottom = (StatusY + 122) * u, cut = 18 * u;
+                PointF[] plate = { new PointF(left + cut, top), new PointF(right, top), new PointF(right, bottom - cut),
+                    new PointF(right - cut, bottom), new PointF(left, bottom), new PointF(left, top + cut) };
+                using (Brush brush = new SolidBrush(Fade(Signal, shown))) g.FillPolygon(brush, plate);
+                using (Brush brush = new SolidBrush(Fade(Color.White, shown * flash * 0.7))) g.FillPolygon(brush, plate);
+            }
             if (!isUp) Type(g, starting, 8, Part(t, GaugeAt + 0.1, 0.16), shown * 0.7, Line);
             else if (!isDark) Paste(g, online, shown);
         }
 
         /// <summary>The same as Draw, with a picture for each letter and null for a space.</summary>
-        Words[] Letters(string text, float size, float gap, Color color, float centerX, float centerY)
+        Words[] Letters(string text, float size, float gap, Color color, float left, float centerY, out float right)
         {
             float[] at = new float[text.Length];
             float total = 0;
             using (Bitmap one = new Bitmap(1, 1))
             using (Graphics measure = Graphics.FromImage(one))
-            using (FontFamily family = Family())
+            using (FontFamily family = Family(true))
             using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
             {
                 format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
                 for (int pass = 0; pass < 2; pass++)
                 {
                     total = 0;
-                    using (Font font = new Font(family, size, FontStyle.Regular, GraphicsUnit.Pixel))
+                    using (Font font = new Font(family, size, Style(family, true), GraphicsUnit.Pixel))
                         for (int i = 0; i < text.Length; i++)
                         {
                             float wide = measure.MeasureString(text.Substring(i, 1), font, 100000, format).Width;
@@ -301,25 +334,27 @@ namespace BetterStartup
             }
             Words[] made = new Words[text.Length];
             for (int i = 0; i < text.Length; i++)
-                if (text[i] != ' ') made[i] = Draw(text.Substring(i, 1), size, 0, color, centerX - total / 2 + at[i], centerY, true);
+                if (text[i] != ' ') made[i] = Draw(text.Substring(i, 1), size, 0, color, left + at[i], centerY, true);
+            right = left + total;
             return made;
         }
 
         /// <summary>Spaced-out words around a point, or starting at it, on a transparent ground.</summary>
-        Words Draw(string text, float size, float gap, Color color, float x0, float centerY, bool hasGlow, bool isFromLeft = false)
+        Words Draw(string text, float size, float gap, Color color, float x0, float centerY, bool isHeavy, bool isFromLeft = false)
         {
             using (Bitmap one = new Bitmap(1, 1))
             using (Graphics measure = Graphics.FromImage(one))
-            using (FontFamily family = Family())
+            using (FontFamily family = Family(isHeavy))
             using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
-            using (Font font = new Font(family, size, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (GraphicsPath path = new GraphicsPath())
+            using (Font font = new Font(family, size, Style(family, isHeavy), GraphicsUnit.Pixel))
+            // Winding, because Bahnschrift's strokes overlap, and the default cuts a hole where they do.
+            using (GraphicsPath path = new GraphicsPath(FillMode.Winding))
             {
                 format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
                 float x = 0;
                 foreach (char letter in text)
                 {
-                    path.AddString(letter.ToString(), family, (int)FontStyle.Regular, size, new PointF(x, 0), format);
+                    path.AddString(letter.ToString(), family, (int)font.Style, size, new PointF(x, 0), format);
                     x += measure.MeasureString(letter.ToString(), font, 100000, format).Width + gap;
                 }
 
@@ -340,13 +375,6 @@ namespace BetterStartup
                 {
                     g.TranslateTransform(-place.X, -place.Y);
                     g.SmoothingMode = SmoothingMode.AntiAlias;
-                    if (hasGlow)
-                        for (int wide = 4; wide <= 16; wide += 4)
-                            using (Pen pen = new Pen(Glow, wide * u))
-                            {
-                                pen.LineJoin = LineJoin.Round;
-                                g.DrawPath(pen, path);
-                            }
                     using (Brush brush = new SolidBrush(color)) g.FillPath(brush, path);
                 }
                 return new Words(picture, place);
@@ -354,14 +382,19 @@ namespace BetterStartup
         }
 
         /// <summary>Bahnschrift and Segoe UI both come with Windows.</summary>
-        static FontFamily Family()
+        static FontFamily Family(bool isHeavy)
         {
-            foreach (string name in new[] { "Bahnschrift", "Segoe UI" })
+            foreach (string name in new[] { isHeavy ? "Bahnschrift Condensed" : "Bahnschrift", "Bahnschrift", "Segoe UI" })
             {
                 try { return new FontFamily(name); }
                 catch (ArgumentException) { }
             }
             return new FontFamily(System.Drawing.Text.GenericFontFamilies.SansSerif);
+        }
+
+        static FontStyle Style(FontFamily family, bool isHeavy)
+        {
+            return isHeavy && family.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : FontStyle.Regular;
         }
 
         static void Paste(Graphics g, Words words, double shown, float shift = 0)
@@ -393,9 +426,11 @@ namespace BetterStartup
             }
         }
 
+        /// <summary>A corner mark with its corner cut off at an angle.</summary>
         static void Corner(Graphics g, Pen pen, float x, float y, float dx, float dy)
         {
-            g.DrawLines(pen, new[] { new PointF(x, y + dy), new PointF(x, y), new PointF(x + dx, y) });
+            float cut = Math.Abs(dy) / 2;
+            g.DrawLines(pen, new[] { new PointF(x, y + dy), new PointF(x, y + Math.Sign(dy) * cut), new PointF(x + Math.Sign(dx) * cut, y), new PointF(x + dx, y) });
         }
 
         static Color Fade(Color color, double part) { return Color.FromArgb((int)(color.A * part), color); }

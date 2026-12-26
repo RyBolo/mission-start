@@ -44,7 +44,7 @@ namespace BetterStartup
     {
         public Dimmer(Rectangle screen) : base(screen)
         {
-            BackColor = Scene.Navy;
+            BackColor = Scene.Night;
             Opacity = 0;
         }
     }

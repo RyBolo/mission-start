@@ -48,12 +48,12 @@ the first is how solid it is: 0 is invisible, 255 is solid.
 
 | Name | What it colors |
 | --- | --- |
-| `Navy` | The dimming over the desktop |
+| `Night` | The dimming over the desktop |
 | `Tint` | The see-through band |
 | `Line` | Lines, corner marks and the edges in the schematic |
-| `Bright` | Bright bars, the tip and the schematic's outlines |
-| `Glow` | The glow around the title and `ONLINE` |
-| `ReportBlue` | Your PC's name and the labels |
+| `Bright` | Bright bars, the tip, the status bar and the schematic's outlines |
+| `Signal` | The flash, the scan line and the plate behind `ONLINE` |
+| `ReportGrey` | Your PC's name and the labels |
 | `Amber` | The disk warning |
 
 `Dimming`, just above, is how dark the desktop gets. `0` is not at all and `1` hides it completely.

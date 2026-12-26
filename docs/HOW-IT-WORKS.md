@@ -66,7 +66,7 @@ Alt + Tab.
 | 0.36 | Scrambled letters slide together, and lock from 0.50 |
 | 0.44 | The scan line starts to draw the schematic |
 | 0.80 | The PC's name types in, then the tip at 0.90 |
-| 0.84 | The flash, once the title has locked |
+| 0.84 | The flash, once the title has locked. The title glitches sideways |
 | 1.34 | `ONLINE` blinks on |
 | 1.66 | Nothing moves, so nothing is redrawn |
 | 2.20 | Everything but the tip flickers out |
