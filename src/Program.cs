@@ -150,8 +150,9 @@ namespace MissionStart
                     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                     Rectangle screen = Screen.PrimaryScreen.Bounds;
                     string title = Title.At(DateTime.Now.Hour);
+                    System.Collections.Generic.List<Part> parts = Part.All();
                     using (Scene scene = new Scene(screen.Width, screen.Height, title, Report.Read(),
-                        Tip.Pick(), Schematic.Pick()))
+                        Tip.Pick(), parts, Chance.Below(parts.Count), DateTime.Now))
                     using (Band band = new Band(screen, scene))
                     {
                         band.dimmer.Show();

@@ -11,7 +11,7 @@ namespace MissionStart
     public sealed class Sound
     {
         const int Rate = 44100;
-        const double Seconds = 3.2;
+        const double Seconds = 4.2;
         const double Loudness = 0.30; // of the loudest a sound can be
 
         readonly double[] mix = new double[(int)(Rate * Seconds)];
@@ -61,6 +61,9 @@ namespace MissionStart
             Air(Scene.FlashAt, 0.12, 0.35, 0.05, 0.50);
             Tone(Scene.FlashAt, 0.90, 440, 440, 0.07, 0.01, 4);
             Tone(Scene.FlashAt, 0.90, 660, 660, 0.05, 0.01, 4);
+
+            // The parts list checks itself off, climbing a little.
+            for (int i = 0; i < 10; i++) Click(Scene.CheckAt(i), 1900 + i * 60, 0.16);
 
             // The small lines type themselves in.
             for (int i = 0; i < 16; i++) Click(Scene.ReportAt + 0.12 + i * 0.024, 2600 + 500 * random.NextDouble(), 0.05);

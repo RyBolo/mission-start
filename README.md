@@ -2,10 +2,11 @@
 
 **Sign in to Windows like you're launching a mech.**
 
-A dark `MISSION START` screen slams in over your desktop, shows your PC's name and a random tip, then
-shuts itself away. It takes about three and a half seconds. Inspired by Armored Core VI.
+A dark technical drawing sheet snaps open over your desktop with `MISSION START` across it. It scans in a
+mech part, checks off the parts list, shows a random tip, then shuts itself away. It takes about four and
+a half seconds. Inspired by Armored Core VI.
 
-![A line splits into a dark see-through band. MISSION START locks in letter by letter, then hits with an orange flash and a sideways glitch. A scan line draws a pulled-apart mech part, ONLINE lights up, and the tip fades away last](docs/preview.gif)
+![A dark drawing sheet with a labelled mech torso, MISSION START in large letters, a parts list marked READY, two views of the whole mech with the torso in red, and a title block reading ONLINE](docs/preview.png)
 
 - **Leaves nothing running.** The program ends when the animation does.
 - **Stays out of your way.** Clicks and keys go straight through it.
@@ -40,15 +41,16 @@ then on it plays each time you sign in.
 | 6pm to 10pm | `COMBAT READY` |
 | 10pm to 5am | `NIGHT OPERATION` |
 
-**Your PC's name** is under the title. If your Windows drive is under 10% free, the line turns amber
-and says how much space is left.
+**The time** is on the measuring line under the title.
 
-**A schematic** of a mech part is on the left, one of five picked at random: a thruster, a knee motor, a
-rifle, a head or a missile launcher.
+**The title block** on the right shows your PC's name, the date and the free space on your Windows drive.
+The space turns amber when the drive is under 10% free.
 
-![The five schematics, each pulled apart along dashed lines with numbered pieces](docs/schematics.png)
+**A mech part** is on the left, one of ten picked at random. A scan line draws it as an x-ray, then its
+armour lands red hot and cools to metal. The same part is red in the parts list and on the whole mech.
+Wide screens also get a side view of the mech.
 
-**`ONLINE`** on the right is part of the show. It does not check your internet.
+**`ONLINE`** and the `READY` checks are part of the show. They do not check your internet.
 
 **A PC tip or fact** is at the bottom. It fades away last, so you have time to read it.
 
@@ -64,7 +66,7 @@ Edit a file, then run `install.cmd` again to see the change. [Change it](docs/CU
 | Titles, their hours and the disk warning | `src/Report.cs` |
 | Colors, timing and layout | `src/Scene.cs` |
 | The sound | `src/Sound.cs` |
-| The schematics | `tools/mechs.py`, then run it with Python |
+| The mech parts | The AC Parts Sheet wallpaper, then run `tools/bake.js` with Node |
 
 ## Good to know
 

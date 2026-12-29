@@ -49,11 +49,9 @@ the first is how solid it is: 0 is invisible, 255 is solid.
 | Name | What it colors |
 | --- | --- |
 | `Night` | The dimming over the desktop |
-| `Tint` | The see-through band |
-| `Line` | Lines, corner marks and the edges in the schematic |
-| `Bright` | Bright bars, the tip, the status bar and the schematic's outlines |
-| `Signal` | The flash, the scan line and the plate behind `ONLINE` |
-| `ReportGrey` | Your PC's name and the labels |
+| `Paper` | The sheet. `PaperAlpha` is how solid it is |
+| `Ink` | Words and lines, in different strengths |
+| `Signal` | The one red: the flash, the scan line, the picked part and `ONLINE` |
 | `Amber` | The disk warning |
 
 `Dimming`, just above, is how dark the desktop gets. `0` is not at all and `1` hides it completely.
@@ -66,7 +64,7 @@ Names that end in `For` are how long it takes.
 To give yourself one more second to read the tip, add 1 to `TipOutAt`:
 
 ```csharp
-internal const double TipOutAt = 4.05, TipOutFor = 0.40;
+internal const double TipOutAt = 5.05, TipOutFor = 0.40;
 ```
 
 - Keep the parts in order. If you move one, check the ones after it.
@@ -78,11 +76,11 @@ internal const double TipOutAt = 4.05, TipOutFor = 0.40;
 ## Move or resize things
 
 The positions are in `src/Scene.cs`, under the times. They are for a 1920 by 1080 screen and scale to
-fit yours.
+fit yours. Wider screens give the extra room to the drawings.
 
-- `X` is measured from the middle of the screen. Less than 0 is left, more than 0 is right.
-- `Y` is measured from the top of the band. A bigger number is lower.
-- `BandHeight` is how tall the band is, and `MechSize` is how big the schematic is.
+- `x` is measured from the middle of the screen. Less than 0 is left, more than 0 is right.
+- `y` is measured from the top of the band. A bigger number is lower.
+- `BandHeight` is how tall the sheet is, and `partWide` is how much room the part on the left gets.
 
 ## Change the sound
 
@@ -95,46 +93,14 @@ const double Loudness = 0.30;
 `Compose` lists every sound in order, with a note on what each one is for. Delete a line to drop that
 sound. To turn all of it off, run `install.cmd` again and answer `n`.
 
-## Change or add a schematic
+## Change the mech parts
 
-This one needs [Python](https://www.python.org/downloads/) and two packages:
-
-```
-pip install numpy scipy
-```
-
-The pieces are modelled in 3D in `tools/mechs.py`. This is a complete small one:
-
-```python
-def piston(m):
-    m.lathe((0, 4), (20, 4), (20, 7), (0, 7))   # a hollow sleeve
-    m.lathe((32, .01), (58, .01), (58, 3), (32, 3))   # the rod, pulled out of it
-    m.guide((0, 0, 20), (0, 0, 32))   # the dashed line between them
-    m.bolt((0, 0, 72), r=2.4, long=8)
-    m.tag((0, 7, 10), 4, -30)   # number 1
-    m.tag((0, 3, 45), 4, -30)   # number 2
-```
-
-Add it to `FIGURES`, at the bottom of the file. The numbers are the angle you see it from, sideways
-then downwards, and the shortest line to keep:
-
-```python
-('PISTON', piston, -42, 34, 1.0),
-```
-
-Then run it, and install:
+The pictures come from the AC Parts Sheet wallpaper. Change a model there, then run this with
+[Node](https://nodejs.org/) and install again:
 
 ```
-python tools/mechs.py
+node tools/bake.js C:\path\to\ac-partsheet\index.html
 ```
 
-| Piece | What it makes |
-| --- | --- |
-| `lathe` | A round part, from an outline of (distance along it, radius). It can be hollow, or a gear with `teeth` |
-| `tube`, `washer`, `bolt`, `spring`, `piston` | Ready-made round parts |
-| `box` | An armour block with cut corners |
-| `hull` | A sharp shape around a set of points |
-| `guide` | A dashed line that shows how pieces fit together |
-| `tag` | The next number, with a line to its piece. One drawing can have up to nine |
-
-`src/mechs.txt` is made by this tool, so do not edit it by hand.
+The angle and label side of each part are in `SHOTS`, near the top of `tools/bake.js`. `src/parts` is made
+by this tool, so do not edit it by hand. The total mass is typed into `src/Scene.cs`.

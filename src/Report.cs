@@ -16,38 +16,36 @@ namespace MissionStart
         }
     }
 
-    /// <summary>What the small line under the title says.</summary>
+    /// <summary>What the title block says about this PC.</summary>
     public sealed class Report
     {
         const double LowDiskShare = 0.10;
 
-        public readonly string Text;
+        public readonly string Machine, Drive;
         public readonly bool IsWarning;
 
-        public Report(string text, bool isWarning)
+        public Report(string machine, string drive, bool isWarning)
         {
-            Text = text;
+            Machine = machine;
+            Drive = drive;
             IsWarning = isWarning;
         }
 
-        /// <summary>Warns when the Windows drive is nearly full; otherwise all is well.</summary>
+        /// <summary>The PC's name and the free space on the Windows drive. Warns when it is nearly full.</summary>
         public static Report Read()
         {
             string pc = Environment.MachineName.ToUpperInvariant();
             try
             {
                 DriveInfo drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
-                if (drive.AvailableFreeSpace < drive.TotalSize * LowDiskShare)
-                {
-                    long free = drive.AvailableFreeSpace / (1024 * 1024 * 1024);
-                    return new Report(pc + "  /  LOW DISK SPACE: " + free + " GB LEFT", true);
-                }
+                bool isLow = drive.AvailableFreeSpace < drive.TotalSize * LowDiskShare;
+                long free = drive.AvailableFreeSpace / (1024 * 1024 * 1024);
+                return new Report(pc, (isLow ? "LOW: " : "") + free + " GB FREE", isLow);
             }
             catch (Exception)
             {
-                return new Report(pc, false); // could not look, so claim nothing
+                return new Report(pc, "NOT READ", false); // could not look, so claim nothing
             }
-            return new Report(pc + "  /  ALL SYSTEMS NOMINAL", false);
         }
     }
 

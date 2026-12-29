@@ -48,7 +48,7 @@ It plays on the main one. To pick another, open **Settings**, then **System**, t
 The PC is busy just after you sign in. Play it from the shortcut a minute later to compare. It skips
 ahead when it falls behind, so it still ends on time.
 
-**The line under the title is amber.**
+**The system drive line is amber.**
 Your Windows drive is under 10% free. That is a real warning.
 
 **It says `ONLINE` but I have no internet.**

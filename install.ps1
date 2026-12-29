@@ -15,7 +15,8 @@ if (-not $compiler) { throw 'The .NET Framework 4 compiler was not found on this
 
 New-Item -ItemType Directory -Force $folder | Out-Null
 Push-Location (Join-Path $PSScriptRoot 'src')
-& $compiler /nologo /target:winexe /optimize+ "/out:$exe" /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:tips.txt /resource:mechs.txt *.cs
+$pictures = Get-ChildItem parts -File | ForEach-Object { "/resource:parts\$($_.Name),$($_.Name)" }
+& $compiler /nologo /target:winexe /optimize+ "/out:$exe" /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:tips.txt $pictures *.cs
 Pop-Location
 if ($LASTEXITCODE -ne 0) { throw 'The build failed. Nothing was added to start-up.' }
 

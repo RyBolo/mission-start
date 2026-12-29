@@ -11,7 +11,7 @@ flowchart TD
     B -->|adds a shortcut| D[Startup folder]
     E[You sign in] --> D
     D --> C
-    C -->|plays for 3.45 seconds| F[Closes itself]
+    C -->|plays for 4.45 seconds| F[Closes itself]
 ```
 
 The installer makes two things on your PC:
@@ -34,10 +34,10 @@ default. It applies to that one run and changes no setting.
 | `src/Scene.cs` | Draws the picture for any moment in time. Holds the timing, layout and colors |
 | `src/Sound.cs` | Makes the sound in memory from the times in `Scene.cs` |
 | `src/Report.cs` | Picks the title, checks the disk and picks a tip |
-| `src/Schematic.cs` | Reads the drawings and traces them stroke by stroke |
+| `src/Part.cs` | Reads the mech parts, their labels and pictures |
 | `src/tips.txt` | Tips and facts. Built into the program |
-| `src/mechs.txt` | The drawings, as lists of lines. Built into the program |
-| `tools/mechs.py` | Makes `mechs.txt`. Not used when installing or playing |
+| `src/parts` | Pictures of each part, and `parts.txt` with their labels. Built into the program |
+| `tools/bake.js` | Makes `src/parts`. Not used when installing or playing |
 
 ## What it reads
 
@@ -64,15 +64,18 @@ Alt + Tab.
 | 0.06 | A dot shoots out into a line |
 | 0.24 | The line splits and the band opens |
 | 0.36 | Scrambled letters slide together, and lock from 0.50 |
-| 0.44 | The scan line starts to draw the schematic |
-| 0.80 | The PC's name types in, then the tip at 0.90 |
-| 0.84 | The flash, once the title has locked. The title glitches sideways |
-| 1.34 | `ONLINE` blinks on |
-| 1.66 | Nothing moves, so nothing is redrawn |
-| 2.20 | Everything but the tip flickers out |
-| 2.48 | The lines snap shut around the tip |
-| 3.05 | The tip fades |
-| 3.45 | The program ends |
+| 0.44 | The scan line starts to draw the part as an x-ray. Its red-hot armour follows 0.26 later |
+| 0.62 | The parts list and the whole mech appear, and the list starts to check itself off |
+| 0.88 | The flash, once the title has locked. The title glitches sideways |
+| 0.90 | The title block types in |
+| 1.00 | The labels, then the measurements and the tip |
+| 1.55 | The part cools to bare metal |
+| 1.62 | `ONLINE` blinks on |
+| 2.10 | Nothing moves, so nothing is redrawn |
+| 3.10 | Everything but the tip flickers out |
+| 3.38 | The lines snap shut around the tip |
+| 4.05 | The tip fades |
+| 4.45 | The program ends |
 
 `Scene.Draw` is given a time and draws that moment. It remembers nothing from the last one. So a slow PC
 drops pictures instead of playing in slow motion, and any moment can be drawn alone for a test.
@@ -89,30 +92,23 @@ seconds first.
 **Not on the screen before sign-in.** That would mean changing how Windows boots. A mistake there can
 stop a PC from starting.
 
-**The schematics are drawn ahead of time.** Working out which lines are hidden takes seconds. The
-program only has to draw the finished lines.
+**The parts are drawn ahead of time.** Shading them needs a graphics card and a browser. The program only
+has to show the finished pictures.
 
 **It can never get stuck.** A separate timer ends the program after 10 seconds, whatever else happens.
 
-## How a schematic is made
+## How the parts are made
 
-`tools/mechs.py` does this for each drawing:
+`tools/bake.js` opens the AC Parts Sheet wallpaper in a hidden Edge window and uses its own models and
+shading. For each part it saves:
 
-1. Builds every piece as a 3D shape.
-2. Turns it to the angle you see it from.
-3. Works out which surface is in front at each point.
-4. Keeps the outlines, sharp edges and details that nothing hides.
-5. Joins them into long strokes and adds the numbers.
+1. A shaded picture and an x-ray of its lines.
+2. Up to eight labels and where they point.
+3. The red layer that picks the part out on the whole mech, from the front and the side.
 
 ## What has been tested
 
-On Linux, with Mono:
-
-- The drawing code, at 1080p, 4K and on a tall screen, on dark and white backgrounds
-- The whole program from start to finish, with the Windows drawing calls replaced by stand-ins
-- That it exits by itself, with and without sound, and with no speakers
-- That `install.ps1` has no syntax errors
-
-On a Windows 11 PC: the installer, the animation, clicks passing through and the sound.
+On a Windows 11 PC: still frames of all ten parts at 3440 x 1440 and 1920 x 1080, one on a tall screen,
+and the installer and program from start to finish.
 
 Not tested yet: Windows 10.
